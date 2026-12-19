@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Muster roll</title>
+<meta name="description" content="A Warhammer 40,000 army list builder for the 11th edition dataset. Pick a faction, battle size and detachments, add units with model counts and points, assign enhancements and a Warlord, and see live legality checks. Also called a 40k list builder, army roster tool or points calculator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a two-column war-room desk. Left is the armoury (units), right is the muster (your list) with a sticky points gauge. */
+:root{
+  --bg:#e9edf1; --panel:#fbfcfd; --panel2:#f1f4f7; --line:#cfd6de; --ink:#121820; --mute:#5a6675;
+  --accent:#b07a10; --accent-ink:#ffffff; --accent-soft:#f3e6c6;
+  --ok:#1f7a4d; --warn:#a15c00; --bad:#b3261e; --bad-soft:#f8dcd9; --ok-soft:#d8efe2; --warn-soft:#f6e5c8;
+  --f-head:"Barlow Condensed","Arial Narrow",sans-serif; --f-body:"Barlow",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1319; --panel:#161d26; --panel2:#1d2631; --line:#2b3644; --ink:#e7ecf2; --mute:#97a3b3;
+  --accent:#e0a526; --accent-ink:#141006; --accent-soft:#3a2f12;
+  --ok:#4cc58a; --warn:#e3a33f; --bad:#ff7b72; --bad-soft:#3b1d1b; --ok-soft:#163626; --warn-soft:#3a2b10; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1319; --panel:#161d26; --panel2:#1d2631; --line:#2b3644; --ink:#e7ecf2; --mute:#97a3b3;
+  --accent:#e0a526; --accent-ink:#141006; --accent-soft:#3a2f12;
+  --ok:#4cc58a; --warn:#e3a33f; --bad:#ff7b72; --bad-soft:#3b1d1b; --ok-soft:#163626; --warn-soft:#3a2b10; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--f-body);padding-block:0 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1280px;margin:0 auto}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--f-head);letter-spacing:.02em;margin:0;text-wrap:balance}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+header.top{display:flex;gap:12px 24px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;padding:22px 0 14px}
+header.top h1{font-size:2.1rem;font-weight:700;text-transform:uppercase;line-height:1}
+header.top p{margin:4px 0 0;color:var(--mute);font-size:.9rem}
+.chip{display:inline-block;font-family:var(--f-mono);font-size:.72rem;padding:2px 8px;border:1px solid var(--line);border-radius:3px;color:var(--mute);background:var(--panel)}
+.setup{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;display:grid;gap:14px}
+.row{display:flex;gap:12px 18px;flex-wrap:wrap;align-items:flex-end}
+.field{display:grid;gap:4px;min-width:0}
+.field>label,.lab{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);font-weight:600}
+select,input[type=search]{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:8px 10px;min-width:0;max-width:100%}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:var(--panel2);border:0;padding:8px 12px;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.dets{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.det{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:4px;padding:8px 10px;background:var(--panel2);cursor:pointer;min-width:0}
+.det.on{border-color:var(--accent);background:var(--accent-soft)}
+.det input{margin-top:3px}
+.det b{display:block;font-family:var(--f-head);font-size:1.05rem;font-weight:600;letter-spacing:.02em}
+.det small{color:var(--mute);display:block;font-size:.76rem}
+.disclose summary{cursor:pointer;color:var(--mute);font-size:.85rem}
+.rules{display:grid;gap:10px;margin-top:8px}
+.rule{border-left:3px solid var(--accent);padding:2px 0 2px 10px;font-size:.88rem;white-space:pre-line}
+.rule h3{font-size:1.05rem;text-transform:uppercase}
+.tabs{display:none;margin:14px 0 0}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;margin-top:16px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;min-width:0}
+.panel>header{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.panel>header h2{font-size:1.35rem;text-transform:uppercase}
+.tools{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line)}
+.tools input{flex:1 1 160px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:.82rem}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lib{max-height:70vh;overflow:auto}
+.u{display:flex;gap:10px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line)}
+.u:last-child{border-bottom:0}
+.u .nm{flex:1;min-width:0}
+.u .nm button{background:none;border:0;padding:0;text-align:left;font-weight:600;color:var(--ink)}
+.u .nm button:hover{text-decoration:underline}
+.u .nm small{display:block;color:var(--mute);font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pts{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:.9rem;white-space:nowrap}
+.add{background:var(--accent);color:var(--accent-ink);border:0;border-radius:4px;width:34px;height:34px;font-size:1.3rem;line-height:1;flex:none}
+.add:disabled{opacity:.35;cursor:not-allowed}
+.tag{font-size:.68rem;text-transform:uppercase;letter-spacing:.07em;padding:1px 6px;border-radius:3px;background:var(--panel2);border:1px solid var(--line);color:var(--mute);margin-left:6px;vertical-align:middle}
+.gauge{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-radius:6px 6px 0 0;padding:12px 14px;border-bottom:1px solid var(--line)}
+.gauge .big{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.gauge .big b{font-family:var(--f-mono);font-size:1.9rem;line-height:1}
+.bar{height:8px;background:var(--panel2);border-radius:4px;overflow:hidden;margin:8px 0;border:1px solid var(--line)}
+.bar i{display:block;height:100%;background:var(--accent)}
+.bar.over i{background:var(--bad)}
+.stats{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:.82rem;color:var(--mute)}
+.issues{padding:0 14px;display:grid;gap:6px}
+.issue{font-size:.84rem;padding:6px 10px;border-radius:4px;display:flex;gap:8px}
+.issue.error{background:var(--bad-soft);color:var(--bad)}
+.issue.warn{background:var(--warn-soft);color:var(--warn)}
+.issue.ok{background:var(--ok-soft);color:var(--ok)}
+.entry{padding:12px 14px;border-top:1px solid var(--line);display:grid;gap:8px}
+.entry .hd{display:flex;gap:10px;align-items:baseline}
+.entry .hd .t{flex:1;min-width:0}
+.entry .hd .t button.nm{background:none;border:0;padding:0;font-family:var(--f-head);font-size:1.25rem;font-weight:600;text-transform:uppercase;letter-spacing:.02em;text-align:left;color:var(--ink)}
+.entry .ctl{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center}
+.entry .ctl label{display:flex;gap:6px;align-items:center;font-size:.84rem;color:var(--mute)}
+.entry .ctl select{padding:5px 8px;font-size:.88rem}
+.sec{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;width:100%;background:var(--panel2);border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:7px 14px;font-family:var(--f-head);font-size:1.1rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--ink);text-align:left}
+.sec .num{font-size:.8rem;color:var(--mute);margin-left:6px;font-weight:400}
+.sec2{background:var(--panel2);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:7px 14px;font-family:var(--f-head);font-size:1.1rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.sec2 .num{font-size:.8rem;color:var(--mute);margin-left:6px;font-weight:400}
+.atg{border-left:3px solid var(--accent)}
+.atl{margin-left:14px;border-left:1px dashed var(--line)}
+.atg .entry:first-child{border-top:0}
+.wg{display:grid;gap:6px}
+.wgh{display:flex;gap:10px;align-items:center}
+.wgs{font-size:.82rem;color:var(--mute);white-space:pre-line}
+.wgo{display:grid;gap:4px}
+.wgr{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:4px 8px;background:var(--panel2);border-radius:4px}
+.wgn{min-width:0;font-size:.88rem}
+.wgc{display:flex;gap:8px;align-items:center;flex:none}
+.wgc b{min-width:1.6em;text-align:center}
+.x:disabled{opacity:.35;cursor:not-allowed}
+.x{background:none;border:1px solid var(--line);border-radius:4px;color:var(--mute);padding:3px 9px}
+.x:hover{color:var(--bad);border-color:var(--bad)}
+.war{color:var(--accent);font-weight:600}
+.empty{padding:26px 14px;color:var(--mute);text-align:center}
+.foot{margin-top:22px;color:var(--mute);font-size:.8rem;display:grid;gap:4px}
+.foot a{color:var(--ink)}
+.ov{position:fixed;inset:0;background:rgba(5,8,12,.6);z-index:50;display:flex;justify-content:center;align-items:flex-start;padding:max(16px,env(safe-area-inset-top,0px)) 12px 16px;overflow:auto}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:8px;max-width:760px;width:100%;padding:16px;display:grid;gap:12px}
+.sheet h2{font-size:1.7rem;text-transform:uppercase}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.85rem}
+th,td{padding:5px 8px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:.68rem;text-transform:uppercase;letter-spacing:.07em;color:var(--mute)}
+td.num,th.num{text-align:right}
+td.wrapt{white-space:normal;min-width:140px;color:var(--mute)}
+.ab{font-size:.88rem;white-space:pre-line}
+.ab b{font-family:var(--f-head);font-size:1.02rem;text-transform:uppercase;display:block}
+textarea{width:100%;min-height:260px;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:10px;font:13px/1.5 var(--f-mono);color:var(--ink)}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:4px;padding:8px 14px;font-weight:600}
+.btn.alt{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+@media (max-width:900px){
+  .main{grid-template-columns:minmax(0,1fr)}
+  .tabs{display:flex}
+  .main[data-view=lib] #armyPanel{display:none}
+  .main[data-view=army] #libPanel{display:none}
+  .lib{max-height:none}
+}
+@media (prefers-reduced-motion:no-preference){.bar i{transition:width .25s}}
+[hidden]{display:none!important}
+body{margin:0}
+img{max-width:100%}
+</style>
+</head><body>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Muster roll</h1>
+      <p>Build a Warhammer 40,000 army list from the community 40kdc dataset.</p>
+    </div>
+    <span class="chip" id="verChip">loading data…</span>
+  </header>
+
+  <section class="setup" aria-label="Army setup">
+    <div class="row">
+      <div class="field"><label for="fac">Faction</label><select id="fac"></select></div>
+      <div class="field"><span class="lab">Battle size</span>
+        <div class="seg" id="size"><button data-size="incursion" aria-pressed="false">Incursion 1000</button><button data-size="strike-force" aria-pressed="true">Strike Force 2000</button></div></div>
+      <div class="field"><label for="disp">Force disposition</label><select id="disp"></select></div>
+    </div>
+    <div>
+      <div class="lab" style="margin-bottom:6px" id="detLab">Detachments</div>
+      <div class="dets" id="dets"></div>
+    </div>
+    <details class="disclose"><summary>Faction and detachment rules</summary><div class="rules" id="rules"></div></details>
+  </section>
+
+  <div class="seg tabs" id="tabs"><button data-view="lib" aria-pressed="true">Units</button><button data-view="army" aria-pressed="false">My list</button></div>
+
+  <div class="main" id="main" data-view="lib">
+    <section class="panel" id="libPanel">
+      <header><h2>Armoury</h2><div class="field" style="min-width:0"><select id="src" aria-label="Unit source"></select></div></header>
+      <div class="tools">
+        <input type="search" id="q" placeholder="Search units or keywords" aria-label="Search units">
+        <div class="chips" id="roles"></div>
+      </div>
+      <div class="lib" id="lib"></div>
+    </section>
+
+    <section class="panel" id="armyPanel">
+      <div class="gauge" id="gauge"></div>
+      <div class="issues" id="issues" style="padding-block:10px"></div>
+      <div id="army"></div>
+      <div style="padding:12px 14px;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line)">
+        <button class="btn" id="expBtn">Export as text</button>
+        <button class="btn alt" id="clrBtn">Clear list</button>
+      </div>
+      <div id="exp" hidden style="padding:0 14px 14px;display:grid;gap:8px">
+        <textarea id="expTxt" readonly aria-label="List text"></textarea>
+        <div style="display:flex;gap:8px;align-items:center"><button class="btn" id="copyBtn">Copy</button><span id="copyMsg" class="chip" hidden></span></div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="foot">
+    <div>Powered by <a href="https://40kdc.alpacasoft.dev" target="_blank" rel="noopener">40kdc-data</a>. Dataset: <span id="footVer">11th edition</span>, enrichment data under CC BY 4.0.</div>
+    <details class="disclose" id="dataPanel"><summary>Data version and updates</summary>
+      <div class="rules">
+        <div class="rule"><h3>Loaded data</h3><span id="dataLine">loading...</span><span id="dataSrc" style="color:var(--mute)"></span></div>
+        <div class="rule"><h3>Update from GitHub</h3>The app reads fresh data files from your GitHub repository. A scheduled job there rebuilds them when 40kdc-data publishes a new release. Saved lists are kept.
+          <div style="margin-top:8px"><label for="repoIn" style="display:block;color:var(--mute);font-size:.8rem">GitHub repository (owner/name)</label><input id="repoIn" type="search" placeholder="yourname/muster-roll" autocapitalize="off" autocomplete="off" spellcheck="false" style="width:100%;max-width:340px"></div>
+          <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn" id="updCheck">Check for updates</button><button class="btn alt" id="updApply" hidden>Download update</button><button class="btn alt" id="updReset" hidden>Use built-in data</button></div>
+          <div style="margin-top:8px"><span class="chip" id="updMsg" hidden></span></div></div>
+      </div></details>
+    <div>Legality checks cover points, detachment points, datasheet limits, enhancements, the Warlord, detachment restrictions, detachment-gated allies (such as Tallyband Summoners or Final Day), ally point and keyword caps, and faction keyword limits. Wargear follows the Munitorum Field Manual loadout rules from the dataset, including per-item points costs. Check your list against the official rules before you play. This is an unofficial fan tool, not affiliated with Games Workshop.</div>
+  </footer>
+</div>
+<div id="ov" class="ov" hidden></div>
+
+<script id="muster-engine">
+(()=>{var mn=t=>typeof t=="string"?void 0:t.wargear;var Ot=t=>(t??[]).flatMap(o=>{let e=o&&typeof o=="object"?mn(o):void 0;return e?[e]:[]});function T(t,o,e){let n=t.model_constraint;if(!n)return Math.max(0,o);let s=n.any_number?n.max_count??1:1,a;if(n.any_number?a=o*s:n.per_n_models?a=Math.floor(o/n.per_n_models):a=n.max_count??1,!n.any_number&&n.max_count!=null&&(a=Math.min(a,n.max_count)),n.model_name&&e?.length){let r=pn(e,o,n.model_name);r!=null&&(a=Math.min(a,r*s))}return Math.max(0,Math.min(a,o*s))}function pn(t,o,e){if(!t.some(s=>s.name===e))return null;let n=0;for(let{model:s,count:a}of it(t,o))s.name===e&&(n+=a);return n}function hn(t,o=0){return t.replacement?t.replacement:t.replacement_choice?.[o]??[]}function gn(t){let o=new Set;for(let e of t){for(let n of e.replacement??[])o.add(n);for(let n of e.replacement_choice??[])for(let s of n)o.add(s)}return o}function wn(t){let o=new Set;for(let e of t)for(let n of e.replaces??[])o.add(n);return o}function Lt(t,o){let e=gn(o),n=wn(o);return(t.weapon_ids??[]).filter(s=>n.has(s)||!e.has(s))}function xn(t,o,e){let n=t.count??0,s=t.per_models??0;if(s===0)return n;let a=t.scope==="unit"?o:e;return t.stepped===!0?n*Math.floor(a/s):Math.floor(a*n/s)}function X(t){return!!t?.length&&t.every(o=>(o.default_weapon_ids?.length??0)>0||(o.loadout_variants?.length??0)>0)}function ct(t){return!!t?.length&&t.every(o=>(o.default_weapon_ids?.length??0)>0)}function it(t,o){let e=t.map(a=>({model:a,count:0})),n=Math.max(0,o);for(let a of e){if(!a.model.is_leader_model)continue;let r=Math.min(a.model.min??0,n);a.count+=r,n-=r}let s=e.filter(a=>!a.model.is_leader_model);s.length===0&&s.push(...e);for(let a of s){let r=Math.min(Math.max(0,(a.model.min??0)-a.count),n);a.count+=r,n-=r}if(n>0){s.sort((a,r)=>(r.model.max??0)-(a.model.max??0));for(let a of s){let r=Math.min(n,Math.max(0,(a.model.max??0)-a.count));if(a.count+=r,n-=r,n===0)break}}return e}function J(t,o,e,n){let s=new Map;if(ct(n)){for(let{model:a,count:r}of it(n,o))if(r!==0)for(let c of a.default_weapon_ids??[])s.set(c,(s.get(c)??0)+r);return s}for(let a of Lt(t,e))s.set(a,(s.get(a)??0)+o);return s}function Nt(t,o,e,n){return{counts:J(t,o,e,n)}}function Bt(t,o,e,n){let s=J(t,o,e,n);for(let a of e){let r=T(a,o,n);if(r!==0){for(let c of a.replaces??[])s.set(c,(s.get(c)??0)-r);for(let c of hn(a))s.set(c,(s.get(c)??0)+r)}}Mn(t,s);for(let[a,r]of s)r===0&&s.delete(a);return{counts:s}}function Mn(t,o){for(let e of t.wargear_budgets??[]){if(e.items.length!==1||e.per_models!==0)continue;let n=e.items[0],s=o.get(n);s!=null&&s>e.count&&o.set(n,e.count)}}function yn(t,o,e){let n=t.model_constraint?.model_name,s=t.replaces??[];if(!n||s.length===0||!e||!ct(e)||e.filter(c=>c.name===n).length<2)return 1/0;let a=new Map;for(let{model:c,count:f}of it(e,o))if(c.name===n)for(let m of c.default_weapon_ids??[])a.set(m,(a.get(m)??0)+f);let r=1/0;for(let[c,f]of V(s))r=Math.min(r,Math.floor((a.get(c)??0)/f));return r}function Y(t,o,e,n){let s=new Map;for(let[a,r]of J(t,o,e,n))s.set(a,{min:r,max:r});for(let a of e){let r=Math.min(T(a,o,n),yn(a,o,n));for(let m of a.replaces??[]){let l=s.get(m)??{min:0,max:0};s.set(m,{min:Math.max(0,l.min-r),max:l.max})}let c=new Map,f=a.replacement?[a.replacement]:a.replacement_choice??[];for(let m of f){let l=new Map;for(let i of m)l.set(i,(l.get(i)??0)+1);for(let[i,p]of l)c.set(i,Math.max(c.get(i)??0,p))}for(let[m,l]of c){let i=s.get(m)??{min:0,max:0};s.set(m,{min:i.min,max:i.max+r*l})}}if(n?.some(a=>a.loadout_variants?.length)){s.clear();for(let a of Ft(n,o)){let r=new Map;for(let c=0;c<n.length;c++){let f=a[c];if(f===0)continue;let m=new Map;for(let l of Q(n[c],c,f,o,e).candidates)for(let[i,p]of l.weapons)m.set(i,Math.max(m.get(i)??0,p));for(let[l,i]of m)r.set(l,(r.get(l)??0)+i*f)}for(let[c,f]of r)s.set(c,{min:0,max:Math.max(s.get(c)?.max??0,f)})}}for(let a of t.wargear_budgets??[]){if(a.items.length!==1||a.per_models!==0)continue;let r=s.get(a.items[0]);r&&r.max>a.count&&s.set(a.items[0],{min:Math.min(r.min,a.count),max:a.count})}return s}function V(t){let o=new Map;for(let e of t)o.set(e,(o.get(e)??0)+1);return o}function kn(t){return[...t.entries()].filter(([,o])=>o>0).sort((o,e)=>o[0].localeCompare(e[0])).map(([o,e])=>({id:o,count:e}))}function _n(t,o,e){let n=t.map(i=>V(i.default_weapon_ids??[])),s=new Map;for(let i of n)for(let p of i.keys())s.set(p,(s.get(p)??0)+1);let a=i=>Math.max(0,t[i].min??0),r=i=>Math.max(a(i),t[i].max??a(i)),c=t.map((i,p)=>a(p)),f=o-c.reduce((i,p)=>i+p,0);if(f<0){let i=-f;for(let p=t.length-1;p>=0&&i>0;p--){let u=Math.min(i,c[p]);c[p]-=u,i-=u}f=0}let m=t.map(()=>!1);for(let i=0;i<t.length&&f>0;i++){let p=1/0,u=!1;for(let[g,b]of n[i])(s.get(g)??0)===1&&b>0&&(e.get(g)??0)>0&&(u=!0,p=Math.min(p,Math.floor((e.get(g)??0)/b)));if(!u)continue;m[i]=!0;let d=Math.max(0,Math.min(Math.min(p,r(i))-c[i],f));c[i]+=d,f-=d}let l=i=>r(i)-c[i];for(;f>0;){let i=-1;for(let u=0;u<t.length;u++)l(u)<=0||t[u].is_leader_model||m[u]||(i<0||l(u)>l(i))&&(i=u);if(i<0)for(let u=0;u<t.length;u++)l(u)<=0||(i<0||l(u)>l(i))&&(i=u);if(i<0)break;let p=Math.min(f,l(i));c[i]+=p,f-=p}return c}function Rt(t,o,e){let n=_n(t,o,e),s=[],a=new Set,r=u=>{let d=u.join(",");a.has(d)||(a.add(d),s.push(u))};n.reduce((u,d)=>u+d,0)===o&&n.every((u,d)=>u>=(t[d].min??0)&&u<=(t[d].max??t[d].min??0))&&r(n);let c=t.map(u=>Math.max(0,u.min??0)),f=t.map((u,d)=>Math.max(c[d],u.max??c[d])),m=Array(t.length+1).fill(0),l=Array(t.length+1).fill(0);for(let u=t.length-1;u>=0;u--)m[u]=m[u+1]+c[u],l[u]=l[u+1]+f[u];let i=Array(t.length).fill(0),p=(u,d)=>{if(u===t.length){d===0&&r([...i]);return}let g=Math.max(c[u],d-l[u+1]),b=Math.min(f[u],d-m[u+1]);for(let $=b;$>=g;$--)i[u]=$,p(u+1,d-$)};return p(0,Math.max(0,Math.floor(o)||0)),s}function bn(t){return t.replacement?[t.replacement]:(t.replacement_choice??[]).map(o=>[...o])}function at(t){return[...t.entries()].filter(([,o])=>o>0).sort((o,e)=>o[0].localeCompare(e[0])).map(([o,e])=>`${e}:${o}`).join("|")}function K(t,o){let e=0;for(let[n,s]of t.weapons){let a=o.get(n)??0;a>0&&(e+=Math.min(s,a))}return e}function jt(t,o,e){for(let[n,s]of t.weapons)if(s>0&&(o.get(n)??0)<s)return!1;return t.usedOptions.every(n=>e[n]>=1)}function St(t,o,e,n=[],s){let a=[];for(let p=0;p<e.length;p++){let u=e[p].model_constraint?.model_name??null;(u==null||u===o)&&a.push(p)}let r=new Set(e.flatMap(p=>p.replaces??[])),c=p=>{if(!s)return!0;for(let[u,d]of p)if(d>(s.get(u)??0)&&!r.has(u))return!1;return!0},f=(p,u)=>`${at(p)}#${[...u].sort((d,g)=>d-g).join(",")}#${n.join(",")}`,m=[],l=new Set,i=c(t)?[{weapons:new Map(t),used:[]}]:[];i.length>0&&l.add(f(t,[]));for(let p=0;p<i.length;p++){let u=i[p];m.push({weapons:u.weapons,usedOptions:u.used,usedVariantBudgets:[...n],key:at(u.weapons)});for(let d of a){let g=e[d],b=g.replaces??[],$=0;for(let x of u.used)x===d&&$++;let _=b.length===0?g.model_constraint?.max_count??1:1;if(!($>=_||[...V(b)].some(([x,y])=>(u.weapons.get(x)??0)<y)))for(let x of bn(g)){if(x.length===0)continue;let y=new Map(u.weapons);for(let v of b)y.set(v,(y.get(v)??0)-1);for(let v of x)y.set(v,(y.get(v)??0)+1);for(let[v,A]of[...y])A<=0&&y.delete(v);if(!c(y))continue;let M=[...u.used,d].sort((v,A)=>v-A),w=f(y,M);l.has(w)||(l.add(w),i.push({weapons:y,used:M}))}}}return m}function Q(t,o,e,n,s,a){let r=new Map;for(let i=0;i<(t.loadout_variant_budgets?.length??0);i++)r.set(`${o}:${i}`,xn(t.loadout_variant_budgets[i],n,e));let c=t.loadout_variants;if(!c?.length)return{candidates:St(V(t.default_weapon_ids??[]),t.name??null,s,[],a),variantCaps:r};let f=c.map((i,p)=>{let u=`${o}:variant:${p}`;r.set(u,Math.min(e,i.max_count??e));let d=[u];for(let g=0;g<(t.loadout_variant_budgets?.length??0);g++)(t.loadout_variant_budgets[g].variant_names??[]).includes(i.name??"")&&d.push(`${o}:${g}`);return d}),m=new Map,l=new Map;for(let i=0;i<c.length;i++)for(let p of St(V(c[i].weapon_ids??[]),t.name??null,s,f[i],a)){let u=p.usedOptions.length,d=l.get(p.key);d?u<d.minOptions?(d.minOptions=u,d.originVariants=[i]):u===d.minOptions&&!d.originVariants.includes(i)&&d.originVariants.push(i):(d={candidates:[],originVariants:[i],minOptions:u},l.set(p.key,d)),d.candidates.push(p)}for(let i of l.values())for(let p of i.originVariants)for(let u of i.candidates){let d={...u,usedVariantBudgets:f[p],variantName:c[p].name,variantIndex:p};m.set(`${u.key}#${u.usedOptions.join(",")}#${c[p].name}`,d)}return{candidates:[...m.values()],variantCaps:r}}function ft(t,o,e,n,s=new Map,a){let r=new Map(o),c=new Map(e),f=n.map(()=>0),m=new Map,l=[],i=()=>l.map(w=>({ri:w.ri,name:t[w.ri].name,weapons:t[w.ri].candidates[w.ci].weapons,variantName:t[w.ri].candidates[w.ci].variantName,count:w.count})),p=new Set,u=0,d=(w,v,A)=>`${w}|${v}|${A}|${[...c].filter(([,k])=>k!==0).sort(([k],[h])=>k<h?-1:k>h?1:0).map(([k,h])=>`${k}:${h}`).join(",")}|${f.join(",")}|${[...m].filter(([,k])=>k!==0).sort(([k],[h])=>k<h?-1:k>h?1:0).map(([k,h])=>`${k}:${h}`).join(",")}`,g=w=>{if(w===t.length){for(let v of r.values())if(v>0)return!1;return u+=1,a?a(i()):!0}return y(w,0,t[w].count)},b=new Set([...o.keys(),...e.keys()]);for(let w of t)for(let v of w.candidates)for(let A of v.weapons.keys())b.add(A);let $=[...b],_=t.map(w=>{let v=Array.from({length:w.candidates.length+1});v[w.candidates.length]={min:$.map(()=>1/0),max:$.map(()=>-1/0)};for(let A=w.candidates.length-1;A>=0;A--){let k=v[A+1],h=w.candidates[A].weapons;v[A]={min:$.map((S,I)=>Math.min(k.min[I],h.get(S)??0)),max:$.map((S,I)=>Math.max(k.max[I],h.get(S)??0))}}return v}),O=Array.from({length:t.length+1});O[t.length]={min:$.map(()=>0),max:$.map(()=>0)};for(let w=t.length-1;w>=0;w--){let v=_[w][0],A=t[w].count;O[w]={min:$.map((k,h)=>O[w+1].min[h]+(A>0?A*v.min[h]:0)),max:$.map((k,h)=>O[w+1].max[h]+(A>0?A*v.max[h]:0))}}let x=(w,v,A)=>{let k=_[w][v];for(let h=0;h<$.length;h++){let S=$[h],I=(A>0?A*k.max[h]:0)+O[w+1].max[h],B=(A>0?A*k.min[h]:0)+O[w+1].min[h];if((r.get(S)??0)>I||(c.get(S)??0)<B)return!1}return!0},y=(w,v,A)=>{if(A>0&&v===t[w].candidates.length||!x(w,v,A))return!1;let k=d(w,v,A);if(p.has(k))return!1;let h=u,S=M(w,v,A);return!S&&u===h&&p.add(k),S},M=(w,v,A)=>{if(A===0)return g(w+1);let k=t[w];if(v===k.candidates.length)return!1;let h=k.candidates[v],S=A;for(let[L,N]of h.weapons)N>0&&(S=Math.min(S,Math.floor((c.get(L)??0)/N)));let I=new Map;for(let L of h.usedOptions)I.set(L,(I.get(L)??0)+1);for(let[L,N]of I)S=Math.min(S,Math.floor((n[L]-f[L])/N));let B=new Map;for(let L of h.usedVariantBudgets)B.set(L,(B.get(L)??0)+1);for(let[L,N]of B)S=Math.min(S,Math.floor(((s.get(L)??0)-(m.get(L)??0))/N));S=Math.max(0,S);for(let L=S;L>=0;L--){for(let[N,R]of h.weapons)r.set(N,(r.get(N)??0)-R*L),c.set(N,(c.get(N)??0)-R*L);for(let N of h.usedOptions)f[N]+=L;for(let N of h.usedVariantBudgets)m.set(N,(m.get(N)??0)+L);if(L>0&&l.push({ri:w,ci:v,count:L}),y(w,v+1,A-L))return!0;L>0&&l.pop();for(let N of h.usedVariantBudgets)m.set(N,(m.get(N)??0)-L);for(let N of h.usedOptions)f[N]-=L;for(let[N,R]of h.weapons)r.set(N,(r.get(N)??0)+R*L),c.set(N,(c.get(N)??0)+R*L)}return!1};return g(0)?i():null}function Et(t){let o=new Map;for(let e of t){let n=at(e.weapons),s=`${e.name??""}##${n}`,a=o.get(s);a?a.count+=e.count:o.set(s,{ri:e.ri,name:e.name,weapons:e.weapons,count:e.count,key:n})}return[...o.values()].filter(e=>e.count>0).sort((e,n)=>e.ri-n.ri||n.count-e.count||e.key.localeCompare(n.key)).map(e=>({model_name:e.name,count:e.count,weapons:kn(e.weapons)}))}function ut(t,o,e){let n=new Set;for(let a of o){for(let r of a.replaces??[])n.add(r);for(let r of a.replacement??[])n.add(r);for(let r of a.replacement_choice??[])for(let c of r)n.add(c)}let s=Ot(t.ability_ids).filter(a=>(e.get(a)??0)>0&&!n.has(a)).map(a=>({id:`${t.id}-printed-ability-${a}`,unit_id:t.id,faction_id:t.faction_id,game_version:t.game_version,is_free:!0,replacement:[a],model_constraint:{max_count:e.get(a)}}));return s.length===0?[...o]:[...o,...s]}function Ut(t,o,e,n,s,a=!1){let r=new Map;for(let[f,m]of s)m>0&&r.set(f,m);let c=ut(t,e,r);for(let f of Rt(n,o,r)){let m=n.map((d,g)=>({...d,min:f[g],max:f[g]})),l=c.map(d=>T(d,o,m)),i=[],p=new Map;for(let d=0;d<m.length;d++){let g=f[d];if(g<=0)continue;let b=Q(m[d],d,g,o,c,r);for(let[_,O]of b.variantCaps)p.set(_,O);let $=b.candidates.filter(_=>jt(_,r,l)).sort((_,O)=>(a?K(O,r)-K(_,r):0)||_.key.localeCompare(O.key)||_.usedOptions.length-O.usedOptions.length||_.usedOptions.join(",").localeCompare(O.usedOptions.join(",")));i.push({name:m[d].name??null,count:g,candidates:$})}let u=ft(i,r,r,l,p);if(u)return Et(u)}return null}function Ct(t,o,e,n,s){let a=Math.max(0,Math.floor(o)||0);return a<=1||!X(n)?null:Ut(t,a,e,n,s)}function $n(t,o,e,n,s){let a=Math.max(0,Math.floor(o)||0);return a>1&&X(n)&&Ut(t,a,e,n,s,!0)!==null}function lt(t,o,e,n,s){return Dt(t,o,e,n,s,null)}function vn(t,o,e){let n=new Map;for(let[r,c]of e)c>0&&n.set(r,c);let s=[n],a=new Map(n);for(let r of Vt(t,o))a.delete(r);return a.size!==n.size&&s.push(a),s}function Vt(t,o){let e=new Set(o.flatMap(a=>a.default_weapon_ids??[])),n=a=>(a.replacement?[a.replacement]:a.replacement_choice??[]).map(c=>{let f=V(a.replaces??[]);return c.filter(m=>{let l=f.get(m)??0;return l===0?!0:(f.set(m,l-1),!1)})}),s=new Set;for(let a of t){if(!a.replacement_choice)continue;let r=new Map;for(let c of n(a))if(!(c.length<2))for(let f of new Set(c))r.set(f,(r.get(f)??0)+1);for(let[c,f]of r)f>=2&&!e.has(c)&&s.add(c)}for(let a of t)for(let r of n(a))r.length===1&&s.delete(r[0]);return s}function Dt(t,o,e,n,s,a){let r=Math.max(0,Math.floor(o)||0);return r===0||!X(n)?null:Tt(t,r,ut(t,e,s),n,vn(e,n,s),c=>{let f=new Map(c);for(let[m,l]of s)f.set(m,Math.max(l,f.get(m)??0));return f},a)}function Tt(t,o,e,n,s,a,r){for(let c of s)for(let f of Rt(n,o,c)){let m=n.map((_,O)=>({..._,min:f[O],max:f[O]})),l=new Map;for(let _=0;_<m.length;_++){let O=f[_];if(!(O<=0))for(let x of m[_].default_weapon_ids??[])l.set(x,(l.get(x)??0)+O)}let i=a(l),p=e.map(_=>T(_,o,m)),u=[],d=new Map;for(let _=0;_<m.length;_++){let O=f[_];if(O<=0)continue;let x=Q(m[_],_,O,o,e,i);for(let[M,w]of x.variantCaps)d.set(M,M===r?1/0:w);let y=x.candidates.filter(M=>jt(M,i,p)).sort((M,w)=>K(w,c)-K(M,c)||M.usedOptions.length-w.usedOptions.length||M.key.localeCompare(w.key)||M.usedOptions.join(",").localeCompare(w.usedOptions.join(",")));u.push({name:m[_].name??null,count:O,candidates:y})}let g=ft(u,c,i,p,d);if(!g)continue;let b=Et(g),$=new Map;for(let _ of b)for(let O of _.weapons)$.set(O.id,($.get(O.id)??0)+O.count*_.count);if(!(dt(t,o,$).length>0))return{counts:$,groups:o>1?b:null}}return null}function On(t,o,e){let n=new Set;for(let a of o.wargear_budgets??[])for(let r of a.items??[])n.add(r);let s=[];for(let[a,r]of e){if(n.has(a))continue;let c=t.get(a);c&&(r>c.max?s.push({id:a,code:"exceeds-max",message:`${a}: ${r} exceeds max ${c.max}`}):r<c.min&&s.push({id:a,code:"below-min",message:`${a}: ${r} below min ${c.min}`}))}return s}function G(t){return t.sort((o,e)=>o.id===e.id?o.code.localeCompare(e.code):o.id.localeCompare(e.id))}function At(t,o,e,n,s){let a=dt(t,o,n),r=Y(t,o,e,s),c=On(r,t,n);if((s?.some(m=>m.loadout_variants?.length)??!1)&&X(s)){let m=[...c,...a];if(m.length>0)return G(m);let l=lt(t,o,e,s,n);if(l!==null){let p=Vt(e,s),u=[...n].filter(([d,g])=>p.has(d)&&g>(l.counts.get(d)??0)).map(([d])=>d);return G(Pt(t,o,e,s,n,u))}let i=Sn(t,o,e,s,n);return i.length>0?G(i):[{id:t.id,code:"swap-conflict",message:`${t.id}: equipment cannot be assigned to legal whole-model loadouts`}]}return s&&$n(t,o,e,s,n)?a:(c.push(...In(t,o,e,n,s),...a),G(c))}function dt(t,o,e){let n=(l,i)=>rt(l,o,i),s=(l,i)=>l.per_models?`${i} per ${l.per_models} models`:`${i} per unit`,a=new Map,r=(l,i,p)=>{let u=a.get(l);(!u||i<u.cap)&&a.set(l,{cap:i,limit:p})},c=(t.wargear_budgets??[]).filter(l=>(l.items??[]).length>0);for(let l of c)for(let i of l.items){r(i,n(l,l.count),s(l,l.count));let p=l.duplicate_limit;p!=null&&r(i,n(l,p),`${s(l,p)} of one item`)}let f=[],m=l=>(e.get(l)??0)>(a.get(l)?.cap??1/0);for(let l of[...a.keys()].sort()){if(!m(l))continue;let{cap:i,limit:p}=a.get(l);f.push({id:l,code:"exceeds-max",message:`${l}: ${e.get(l)} exceeds allowance ${i} (${p})`})}for(let l of c){let i=l.items,p=i.reduce((g,b)=>g+(e.get(b)??0),0),u=n(l,l.count);if(p<=u||i.some(m))continue;let d=[...i].sort().join("+");f.push({id:d,code:"exceeds-allowance",message:`${d}: ${p} exceeds shared allowance ${u} (${s(l,l.count)})`})}return f}function rt(t,o,e){return t.per_models?Math.floor(o*e/t.per_models):e}function Pt(t,o,e,n,s,a){let r=[...a].filter(i=>(s.get(i)??0)>0).sort();if(r.length===0)return[];let c=Math.max(0,Math.floor(o)||0),f=ut(t,e,s),m=new Map;for(let[i,p]of Y(t,c,e,n))m.set(i,p.max);for(let i of t.wargear_budgets??[])for(let p of i.items??[]){let u=rt(i,c,i.count);i.duplicate_limit!=null&&(u=Math.min(u,rt(i,c,i.duplicate_limit))),m.set(p,Math.min(m.get(p)??u,u))}let l=[];for(let i of r){let p=s.get(i),u=new Map(m);for(let[g,b]of s)u.has(g)||u.set(g,b);u.set(i,Math.max(p,u.get(i)??0)),Tt(t,c,f,n,[new Map([[i,p]])],()=>u,null)===null&&l.push({id:i,code:"exceeds-max",message:`${i}: ${p} exceeds the most any legal loadout of ${o} models fields`})}return l}function Sn(t,o,e,n,s){let a=Math.max(0,Math.floor(o)||0),r=Pt(t,o,e,n,s,s.keys());if(r.length>0)return r;let c=new Set;for(let f=0;f<n.length;f++){let m=n[f],l=m.loadout_variants??[];if(l.length===0)continue;let i=new Set(m.default_weapon_ids?.length?m.default_weapon_ids:(l[0].weapon_ids??[]).filter(u=>l.every(d=>(d.weapon_ids??[]).includes(u)))),p=[];(m.loadout_variant_budgets??[]).forEach((u,d)=>p.push({token:`${f}:${d}`,names:u.variant_names??[]})),l.forEach((u,d)=>{u.max_count!=null&&p.push({token:`${f}:variant:${d}`,names:[u.name??""]})});for(let{token:u,names:d}of p){let g=new Set;for(let $ of l)if(d.includes($.name??""))for(let _ of $.weapon_ids??[])i.has(_)||g.add(_);if(g.size===0)continue;let b=[...g].sort().join("+");c.has(b)||Dt(t,a,e,n,s,u)!==null&&(c.add(b),r.push({id:b,code:"exceeds-allowance",message:`${b}: the selection overdraws the shared allowance of these whole-model alternatives`}))}}return r}function Ht(t,o){let e=new Map(o.map(n=>[n.name,n]));return t.models.map(n=>({...(n.name!=null?e.get(n.name):void 0)??{},name:n.name,min:n.min,max:n.max}))}function zt(t,o,e,n,s,a){if(!a?.length)return At(t,o,e,n,s);let r=s??[],c=[];for(let m of a){let l=Ht(m,r),i=l.reduce((u,d)=>u+(d.min??0),0),p=l.reduce((u,d)=>u+(d.max??0),0);o>=i&&o<=p&&c.push(l)}if(c.length===0)return[{id:t.id,code:"invalid-model-count",message:`${t.id}: ${o} models matches no composition tier`}];let f=null;for(let m of c){let l=At(t,o,e,n,m);if(l.length===0)return[];(f===null||l.length<f.length)&&(f=l)}return f??[]}var D=256,st="\u2026truncated";function*Ft(t,o){let e=t.map(f=>Math.max(0,f.min??0)),n=t.map((f,m)=>Math.max(e[m],f.max??e[m])),s=Array(t.length+1).fill(0),a=Array(t.length+1).fill(0);for(let f=t.length-1;f>=0;f--)s[f]=s[f+1]+e[f],a[f]=a[f+1]+n[f];let r=Array(t.length).fill(0);function*c(f,m){if(f===t.length){m===0&&(yield[...r]);return}let l=Math.max(e[f],m-a[f+1]),i=Math.min(n[f],m-s[f+1]);for(let p=i;p>=l;p--)r[f]=p,yield*c(f+1,m-p)}yield*c(0,o)}function An(t,o,e,n,s){let a=new Map;if(ct(n)){for(let r=0;r<n.length;r++){let c=s[r]??0;if(c!==0)for(let f of n[r].default_weapon_ids??[])a.set(f,(a.get(f)??0)+c)}return a}for(let r of Lt(t,e))a.set(r,(a.get(r)??0)+o);return a}function It(t,o){let e=[...o.entries()].filter(([,n])=>n>0).sort((n,s)=>n[0]<s[0]?-1:n[0]>s[0]?1:0).map(([n,s])=>`${n}:${s}`).join(",");return`${t.join(";")} => ${e}`}function Wt(t,o,e,n,s,a){let r=a??D,c=Number.isFinite(r)?Math.max(0,Math.floor(r)):D,f=Math.max(0,Math.floor(o)||0),m=n??[],l=[];if(s?.length)for(let d of s){let g=Ht(d,m),b=g.reduce((_,O)=>_+Math.max(0,O.min??0),0),$=g.reduce((_,O)=>_+Math.max(O.min??0,O.max??0),0);f>=b&&f<=$&&l.push(g)}else m.length>0&&l.push([...m]);let i=new Set,p=d=>i.has(d)?!1:(i.add(d),i.size>c);for(let d of l)for(let g of Ft(d,f)){if(!d.some(y=>y.loadout_variants?.length)){let y=d.flatMap((M,w)=>g[w]>0?[`${M.name??""}\xD7${g[w]}`]:[]);if(p(It(y,An(t,f,e,d,g))))return[...i].slice(0,c).concat(st);continue}let b=d.map((y,M)=>({...y,min:g[M],max:g[M]})),$=e.map(y=>T(y,f,b)),_=[],O=new Map,x=new Map;for(let y=0;y<d.length;y++){let M=g[y];if(M===0)continue;let w=Q(d[y],y,M,f,e);for(let[k,h]of w.variantCaps)O.set(k,h);let v=new Map;for(let k of w.candidates)for(let[h,S]of k.weapons)v.set(h,Math.max(v.get(h)??0,S));for(let[k,h]of v)x.set(k,(x.get(k)??0)+h*M);let A=[...w.candidates].sort((k,h)=>{let S=(k.variantIndex??-1)-(h.variantIndex??-1);if(S!==0)return S;if(k.key<h.key)return-1;if(k.key>h.key)return 1;let I=Math.min(k.usedOptions.length,h.usedOptions.length);for(let B=0;B<I;B++){let L=k.usedOptions[B]-h.usedOptions[B];if(L!==0)return L}return k.usedOptions.length-h.usedOptions.length});_.push({name:d[y].name??null,count:M,candidates:A})}if(ft(_,new Map,x,$,O,y=>{let M=new Map,w=new Map;for(let v of y){let A=v.variantName??v.name??"";w.set(A,(w.get(A)??0)+v.count);for(let[k,h]of v.weapons)M.set(k,(M.get(k)??0)+h*v.count)}return dt(t,f,M).length>0?!1:p(It([...w].map(([v,A])=>`${v}\xD7${A}`),M))}))return[...i].slice(0,c).concat(st)}let u=[...i];return u.length<=c?u:[...u.slice(0,c),st]}function In(t,o,e,n,s){let a=J(t,o,e,s),r=new Set(a.keys()),c=new Map;for(let m of e){for(let l of m.replacement??[])c.set(l,(c.get(l)??0)+1);for(let l of m.replacement_choice??[])for(let i of l)c.set(i,(c.get(i)??0)+1)}let f=[];for(let m of r){let l=new Set,i=!1;for(let d of e){let g=d.replaces??[];if(g.includes(m)){if(g.length!==1||(d.replacement_choice?.length??0)>0||(d.replacement?.length??0)>1){i=!0;break}for(let b of d.replacement??[]){if(r.has(b)||(c.get(b)??0)>1){i=!0;break}l.add(b)}if(i)break}}if(i||l.size===0||(c.get(m)??0)>0)continue;let p=a.get(m)??o,u=n.get(m)??0;for(let d of l)u+=n.get(d)??0;u>p&&f.push({id:m,code:"swap-conflict",message:`${m} and its swap replacement(s) total ${u}, exceeding ${p} (a model takes the base weapon or a swap, not both)`})}return f}var j=(t,o,e=1)=>{for(let n of o)t.set(n.id,(t.get(n.id)??0)+n.count*e)},U=(t,o=1)=>{let e=new Map;return j(e,t,o),e},mt=(t,o)=>o.length>0&&o.every(e=>(t.get(e.id)??0)>=e.count);function Gt(t,o,e){let n=[],s=t.some(r=>r.length===0),a=(r,c,f)=>{if(c===0){n.push(f);return}for(let m=r;m<t.length;m++)a(e||t[m].length===0?m:m+1,c-1,[...f,...t[m]])};return a(0,e||s?o:Math.min(o,t.length),[]),n}function Kt(t,o){return t.choices.some(n=>mt(o,n)||n.length===0)?t.choices:[...t.choices,[]]}function Ln(t,o,e){let n=Kt(o,e);if(o.model===void 0||e.size===0)return n;let s=c=>{let f=t.options.filter(m=>m.model===o.model&&m.id===c);return f.length>0&&f.every(m=>m.input==="checkbox"&&m.default===0)},a=(c,f)=>{let m=U(c);return c.length===f.length&&f.every(l=>m.get(l.id)===l.count)},r=[...n];for(let c of n){if(![...e].every(([l,i])=>c.some(p=>p.id===l&&p.count>=i)))continue;let f=c.filter(l=>l.count>(e.get(l.id)??0));if(f.length===0||!f.every(l=>(e.get(l.id)??0)===0&&s(l.id)))continue;let m=c.filter(l=>!f.includes(l));r.some(l=>a(l,m))||r.push(m)}return r}function P(t,o){let e=t.stock.find(r=>r.model===o),n=t.templates.find(r=>r.model===o)?.items??[];if(!e||e.models===0||e.items.length===0||n.length===0)return 0;let s=U(n),a=e.items.reduce((r,c)=>Math.max(r,Math.ceil(c.count/(s.get(c.id)??1))),0);return Math.max(0,e.models-a)}function pt(t,o,e,n=2e4){let s=t.slots.filter(d=>d.model===o),a=t.templates.find(d=>d.model===o)?.items??[];if(s.length===0)return[U(a)];let r=Nn(t,o),c=d=>e(U(d)),f=d=>{let g=[[]];for(let b of d){let $=b.alternate?b.choices.filter(O=>O.length>0):Ln(t,b,r),_=Gt($,b.picks,b.repeats);if(g=g.flatMap(O=>_.map(x=>[...O,...x])).filter(c),g.length>n)return null}return g.map(b=>U(b))},m=s.filter(d=>!d.alternate),l=s.filter(d=>d.alternate),i=f(m),p=l.length>0?f(l):[];if(i===null||p===null)return null;let u=new Set;return[...i,...p].filter(d=>{let g=JSON.stringify([...d].filter(([,b])=>b>0).sort(([b],[$])=>b.localeCompare($)));return u.has(g)?!1:(u.add(g),!0)})}function Nn(t,o){let e=U(t.templates.find(s=>s.model===o)?.items??[]),n=t.stock.find(s=>s.model===o);if(n&&n.models>0)for(let s of n.items)e.set(s.id,Math.max(e.get(s.id)??0,Math.ceil(s.count/n.models)));return e}function H(t){let o=new Map,e=new Map;for(let n of t.stock){if(n.model===void 0){j(e,n.items);continue}o.set(n.model,n.models),n.models!==0&&(n.items.length>0?j(e,n.items):j(e,t.templates.find(s=>s.model===n.model)?.items??[],n.models))}return{models:o,counts:e}}function C(t,o,e=1){let n=new Map,s=new Set;for(let r of t.options)r.model===o&&(r.input==="stepper"?s.add(r.id):n.set(r.id,(n.get(r.id)??0)+1));for(let r of s)n.delete(r);for(let r of t.stock)if(r.model===o)for(let c of r.items)n.has(c.id)&&n.set(c.id,Math.max(n.get(c.id),c.count));if(o!==void 0&&t.stock.some(r=>r.model===o&&r.individual===!0))for(let[r,c]of n)n.set(r,c*e);return n}var qt=(t,o)=>[...o].every(([e,n])=>t(e)<=n);function ht(t){let o=[new Map],e=U(t.stock.filter(n=>n.model===void 0).flatMap(n=>n.items));for(let n of t.slots.filter(s=>s.model===void 0)){let s=Gt(Kt(n,e),n.picks,n.repeats);o=o.flatMap(a=>s.map(r=>{let c=new Map(a);return j(c,r),c}))}return o}var Xt=t=>t.choices.filter(o=>!o.substitute&&o.items.length>0);function z(t){let o=[[]];for(let e of t.uniform){let n=Xt(e);o=o.flatMap(s=>Array.from({length:Math.max(1,n.length)},(a,r)=>[...s,r]))}return o}function F(t,o,e,n){return t.uniform.every((s,a)=>{if(s.model!==void 0&&s.model!==o)return!0;let r=Xt(s);return r.length===0||s.choices.some(c=>c.substitute&&mt(e,c.items))?!0:r.every((c,f)=>f===n[a]||!mt(e,c.items))})}function Bn(t,o){let e=[...t.breakpoints].sort((n,s)=>n.models-s.models).filter(n=>n.models<=o).pop();return{cap:e?.choices??0,perChoice:e?.per_choice}}function gt(t,o,e){let{cap:n,perChoice:s}=Bn(t,o),a=u=>(e.get(u)??0)>0,r=t.choices.some(u=>u.length>0&&u.every(d=>e.get(d.id)===d.count)),c=t.choices.map(u=>u.some(d=>!a(d.id))?u.filter(d=>!a(d.id)):u),f=[...new Set(t.choices.flat().map(u=>u.id))],m=f.map(u=>r?0:e.get(u)??0),l=c.map(u=>f.map(d=>u.filter(g=>g.id===d).reduce((g,b)=>g+b.count,0))),i=new Map;return{ids:f,holds:(u,d)=>{let g=f.map((y,M)=>Math.max(0,u[M]-m[M])),b=`${d?1:0}|${g.join(",")}`,$=i.get(b);if($!==void 0)return $;let _=new Set,O=(y,M,w)=>{if(w.every(k=>k<=0))return!0;if(y>=l.length||M===0)return!1;let v=`${y}|${M}|${w.join(",")}`;if(_.has(v))return!1;let A=Math.min(M,s??M);for(let k=A;k>=0;k--){let h=w.map((S,I)=>d?Math.max(0,S-l[y][I]*k):S-l[y][I]*k);if(!h.some(S=>S<0)&&O(y+1,M-k,h))return!0}return _.add(v),!1},x=O(0,n,g);return i.set(b,x),x}}}function Z(t,o,e,n,s=!1){let{ids:a,holds:r}=gt(t,o,n);return r(a.map(c=>e.get(c)??0),s)}function tt(t,o,e){let n=[...o].filter(([,x])=>x>0).map(([x])=>x).sort(),s=[...o.values()].reduce((x,y)=>x+y,0),a=x=>{let y=new Map;for(let M of n)x!==void 0&&M!==x||j(y,t.templates.find(w=>w.model===M)?.items??[],o.get(M)??0);return y},r=new Map;for(let x of n){let y=pt(t,x,M=>[...M].every(([w,v])=>v<=(e.get(w)??0)));if(y===null)return[{code:"too-many-options",message:`${x}: more than 20000 wargear combinations to search`}];r.set(x,y)}let c=C(t,void 0),f=new Map(n.map(x=>[x,C(t,x,o.get(x)??0)])),m=ht(t),l=new Map(n.map(x=>[x,P(t,x)])),i=new Set;for(let x of r.values())for(let y of x)for(let[M,w]of y)w>0&&i.add(M);for(let x of m)for(let[y,M]of x)M>0&&i.add(y);let p=new Set,u=x=>x===void 0||n.includes(x);for(let x of t.slots)if(u(x.model))for(let y of x.choices)for(let M of y)p.add(M.id);for(let x of[...t.templates,...t.stock])if(u(x.model))for(let y of x.items)p.add(y.id);let d=[...e].filter(([x,y])=>y>0&&!p.has(x)).map(([x])=>x).sort();if(d.length===0&&[...e].some(([x,y])=>y>0&&!i.has(x)))return[{code:"no-assignment",message:"no assignment of wargear choices to models gives these counts"}];if(d.length>0)return[{code:"unknown-item",message:`no model of this unit can carry ${d.join(", ")}`}];let g=[...new Set([...e.keys(),...i])].sort(),b=new Map(g.map((x,y)=>[x,y])),$=x=>{let y=new Array(g.length).fill(0);for(let[M,w]of x)y[b.get(M)]+=w;return y},_=z(t),O=$(new Map(e));for(let x of _){let y=new Map;for(let M of n){let w=r.get(M).filter(v=>F(t,M,v,x));y.set(M,w.map($))}for(let M of m){if(!qt(k=>M.get(k)??0,c))continue;let w=$(M),v=O.map((k,h)=>k-w[h]);if(v.some(k=>k<0)||!t.limits.every(k=>k.model!==void 0||Z(k,s,new Map(e),a(void 0))))continue;if(Rn(n,y,o,l,v,(k,h)=>qt(S=>h[b.get(S)]??0,f.get(k))&&t.limits.every(S=>{if(S.model!==k)return!0;let I=new Map;return h.forEach((B,L)=>{B>0&&I.set(g[L],B)}),Z(S,s,I,a(k))})))return[]}}return[{code:"no-assignment",message:"no assignment of wargear choices to models gives these counts within the unit's limits"}]}function Rn(t,o,e,n,s,a){let r=new Set,c=(f,m)=>{if(f===t.length)return m.every(b=>b===0);let l=t[f],i=o.get(l),p=m,u=p.join(","),d=n.get(l)??0,g=(b,$,_)=>{if($<=d&&a(l,p.map((M,w)=>M-_[w]))&&c(f+1,_))return!0;if($===0||b>=i.length)return!1;let O=`${f}|${u}|${b}|${$}|${_.join(",")}`;if(r.has(O))return!1;let x=i[b],y=$;for(let M=0;M<x.length;M++)x[M]>0&&(y=Math.min(y,Math.floor(_[M]/x[M])));for(let M=y;M>=0;M--){let w=M===0?_:_.map((v,A)=>v-x[A]*M);if(g(b+1,$-M,w))return!0}return r.add(O),!1};return g(0,e.get(l)??0,m)};return c(0,s)}var Yt=2e5,wt=class extends Error{row;constructor(o){super(`${o}: more than ${Yt} wargear combinations to search`),this.row=o}},et=(t,o)=>t<o?-1:t>o?1:0,nt=t=>t.reduce((o,e)=>e>o?e:o,0);function Qt(t,o,e,n){let s=new Map;for(let a of e)n!==void 0&&a!==n||j(s,t.templates.find(r=>r.model===a)?.items??[],o.get(a)??0);return s}function W(t,o){let e=[...o].filter(([,f])=>f>0).map(([f])=>f).sort(et),n=[...o.values()].reduce((f,m)=>f+m,0),s=new Map;for(let f of e){let m=C(t,f,o.get(f)??0),l=Qt(t,o,e,f),i=t.limits.filter(u=>u.model===f),p=pt(t,f,u=>[...m].every(([d,g])=>(u.get(d)??0)<=g)&&i.every(d=>Z(d,n,u,l,!0)),Yt);if(p===null)throw new wt(f);s.set(f,p)}let a=ht(t),r=new Set;for(let f of[...[...s.values()].flat(),...a])for(let[m,l]of f)l>0&&r.add(m);let c=new Set;for(let f of[void 0,...e])for(let m of C(t,f).keys())c.add(m);for(let f of t.limits)for(let m of f.choices.flat())c.add(m.id);return{rows:e,unitModels:n,bundles:s,unitPicks:a,ids:[...r].sort(et),constrained:[...c].filter(f=>r.has(f)).sort(et)}}function jn(t){let o=[],e=!1;return n=>{for(;!e&&o.length<=n;){let s=t.next();s.done?e=!0:o.push(s.value)}return o[n]}}function xt(t,o,e,n,s={}){let a=new Map(n.map((h,S)=>[h,S])),r=h=>{let S=new Array(n.length).fill(0);for(let[I,B]of h){let L=a.get(I);L!==void 0&&(S[L]+=B)}return S},c=h=>Qt(t,o,e.rows,h),f=C(t,void 0),m=new Map(e.rows.map(h=>[h,C(t,h,o.get(h)??0)])),l=new Map(e.rows.map(h=>[h,c(h)])),i=c(void 0),p=(h,S)=>{let{ids:I,holds:B}=gt(h,e.unitModels,S),L=I.map(N=>a.get(N));return(N,R)=>B(L.map(E=>E===void 0?0:N[E]),R)},u=new Map(e.rows.map(h=>[h,t.limits.filter(S=>S.model===h).map(S=>p(S,l.get(h)))])),d=t.limits.filter(h=>h.model===void 0).map(h=>p(h,i)),g=(h,S)=>[...S].every(([I,B])=>{let L=a.get(I);return L===void 0||h[L]<=B}),b=(h,S,I)=>g(S,m.get(h))&&u.get(h).every(B=>B(S,I)),$=(h,S)=>d.every(I=>I(h,S)),_=h=>s.ceiling===void 0||h.every((S,I)=>S<=s.ceiling[I]),O=n.map((h,S)=>{let I=0;for(let B of e.rows){let L=nt(e.bundles.get(B).map(N=>N.get(n[S])??0));I+=L*(o.get(B)??0)}return I+nt(e.unitPicks.map(B=>B.get(n[S])??0))}),x=[],y=1;for(let h of O)x.push(y),y*=h+1;let M=nt(e.rows.map(h=>o.get(h)??0)),w=nt([...e.bundles.values()].map(h=>h.length)),v=y*(M+1)*(w+1)*(e.rows.length+1)<Number.MAX_SAFE_INTEGER;return{vector:r,unitCaps:f,rowHolds:b,unitHolds:$,underCeiling:_,keyOf:h=>v?h.reduce((S,I,B)=>S+I*x[B],0):h.join(","),at:(h,S,I)=>typeof h=="number"?h*S+I:`${h}|${I}`,maxModels:M,maxBundles:w}}function Mt(t,o,e,n,s,a={}){let{vector:r,unitCaps:c,rowHolds:f,unitHolds:m,underCeiling:l,keyOf:i,at:p,maxModels:u,maxBundles:d}=xt(t,o,e,n,a),g=new Set;for(let $ of z(t)){let _=new Map(e.rows.map(x=>{let y=[],M=new Set;return e.bundles.get(x).forEach((w,v)=>{if(!F(t,x,w,$))return;let A=r(w),k=i(A);M.has(k)||(M.add(k),y.push({index:v,vector:A}))}),[x,y]})),O=e.rows.map(x=>jn(b(x,_.get(x),o.get(x)??0,P(t,x))));for(let x=0;x<e.unitPicks.length;x++){let y=e.unitPicks[x];if(![...c].every(([k,h])=>(y.get(k)??0)<=h))continue;let M=r(y);if(!l(M)||!m(M,!0))continue;let w=new Set,v=[],A=(k,h)=>{if(k===e.rows.length){if(!m(h,!1))return!1;let I=i(h);return g.has(I)?!1:(g.add(I),s({totals:h,picks:v.flat(),unitPick:x}))}let S=p(i(h),e.rows.length+1,k);if(w.has(S))return!1;w.add(S);for(let I=0;;I++){let B=O[k](I);if(B===void 0)break;let L=h.map((R,E)=>R+B.own[E]);if(!l(L)||!m(L,!0))continue;v.push(B.picks);let N=A(k+1,L);if(v.pop(),N)return!0}return!1};if(A(0,M))return}}function*b($,_,O,x){let y=new Set,M=new Set,w=[];function*v(A,k,h){if(k<=x){let I=i(h);if(!y.has(I)&&f($,h,!1)&&(y.add(I),yield{own:h,picks:k===0?[...w]:[...w,{row:$,bundle:-1,take:k}]}),k===0)return}let S=p(i(h),u+1,k);for(let I=A;I<_.length;I++){let B=p(S,d+1,I);if(M.has(B))return;M.add(B);let{index:L,vector:N}=_[I];for(let R=k;R>=1;R--){let E=h.map((ln,dn)=>ln+N[dn]*R);!l(E)||!f($,E,!0)||!m(E,!0)||(w.push({row:$,bundle:L,take:R}),yield*v(I+1,k-R,E),w.pop())}}}yield*v(0,O,new Array(n.length).fill(0))}}var Jt=t=>[...t].filter(([,o])=>o>0).sort(([o],[e])=>et(o,e)).map(([o,e])=>({id:o,count:e}));function yt(t,o){let e=new Map;return o.totals.forEach((n,s)=>{n>0&&e.set(t.ids[s],n)}),{counts:e,groups:o.picks.map(({row:n,bundle:s,take:a})=>({model:n,count:a,items:s<0?[]:Jt(t.bundles.get(n)[s])})),unit:Jt(t.unitPicks[o.unitPick])}}function Zt(t,o,e){let n=W(t,o),s=[],a=!1;return Mt(t,o,n,n.ids,r=>s.length===e?(a=!0,!0):(s.push(yt(n,r)),!1)),{configurations:s,truncated:a}}function kt(t,o,e){let n=W(t,o),s=new Set(n.ids);if([...e].some(([c,f])=>f>0&&!s.has(c)))return null;let a=n.ids.map(c=>e.get(c)??0),r=null;return Mt(t,o,n,n.ids,c=>c.totals.every((f,m)=>f===a[m])?(r=yt(n,c),!0):!1,{ceiling:a}),r}function _t(t,o,e,n){let s=W(t,o),a=n?{ceiling:s.ids.map(r=>n.get(r)??0)}:{};Mt(t,o,s,s.ids,r=>e(yt(s,r))===!0,a)}function ot(t,o,e){let n=t.get(o);if(!n){t.set(o,e);return}for(let s=0;s<e.lo.length;s++)e.lo[s]<n.lo[s]&&(n.lo[s]=e.lo[s]),e.hi[s]>n.hi[s]&&(n.hi[s]=e.hi[s])}function bt(t,o){let e=W(t,o),n=e.constrained,s=new Set(n),a=e.ids.filter(u=>!s.has(u)),r=xt(t,o,e,n),c=u=>a.map(d=>u.get(d)??0),f=e.ids.map(()=>Number.POSITIVE_INFINITY),m=e.ids.map(()=>Number.NEGATIVE_INFINITY),l=n.map(u=>e.ids.indexOf(u)),i=a.map(u=>e.ids.indexOf(u)),p=!1;for(let u of z(t)){let d=e.rows.map(g=>{let b=new Map;for(let M of e.bundles.get(g)){if(!F(t,g,M,u))continue;let w=r.vector(M),v=c(M);ot(b,r.keyOf(w),{own:w,lo:v,hi:[...v]})}let $=new Map,_=o.get(g)??0,O=()=>a.map(()=>0);$.set(r.at(r.keyOf(n.map(()=>0)),r.maxModels+1,_),{own:n.map(()=>0),lo:O(),hi:O(),left:_});for(let M of b.values()){let w=new Map;for(let v of $.values())for(let A=0;A<=v.left;A++){let k=A===0?v.own:v.own.map((N,R)=>N+M.own[R]*A);if(A>0&&(!r.rowHolds(g,k,!0)||!r.unitHolds(k,!0)))break;let h=v.left-A,S=r.at(r.keyOf(k),r.maxModels+1,h),I=v.lo.map((N,R)=>N+M.lo[R]*A),B=v.hi.map((N,R)=>N+M.hi[R]*A);w.get(S)?ot(w,S,{own:k,lo:I,hi:B}):w.set(S,{own:k,lo:I,hi:B,left:h})}$=w}let x=new Map,y=P(t,g);for(let M of $.values())M.left<=y&&r.rowHolds(g,M.own,!1)&&ot(x,r.keyOf(M.own),M);return[...x.values()]});for(let g of e.unitPicks){if(![...r.unitCaps].every(([_,O])=>(g.get(_)??0)<=O))continue;let b=r.vector(g);if(!r.unitHolds(b,!0))continue;let $=new Map([[r.keyOf(b),{own:b,lo:c(g),hi:c(g)}]]);for(let _ of d){let O=new Map;for(let x of $.values())for(let y of _){let M=x.own.map((w,v)=>w+y.own[v]);r.unitHolds(M,!0)&&ot(O,r.keyOf(M),{own:M,lo:x.lo.map((w,v)=>w+y.lo[v]),hi:x.hi.map((w,v)=>w+y.hi[v])})}$=O}for(let _ of $.values())r.unitHolds(_.own,!1)&&(p=!0,l.forEach((O,x)=>{f[O]=Math.min(f[O],_.own[x]),m[O]=Math.max(m[O],_.own[x])}),i.forEach((O,x)=>{f[O]=Math.min(f[O],_.lo[x]),m[O]=Math.max(m[O],_.hi[x])}))}}return p?new Map(e.ids.map((u,d)=>[u,{min:f[d],max:m[d]}])):null}function tn(t,o){let e=o.lastIndexOf("#"),n=e>0?o.slice(e+1):"",s=/^[1-9][0-9]*$/.test(n)?Number(n):NaN;if(!Number.isNaN(s)){let r=t.filter(c=>c.name===o.slice(0,e))[s-1];return r?{min:r.min,max:r.max}:null}let a=t.filter(r=>r.name===o);return a.length===0?null:a.reduce((r,c)=>({min:r.min+c.min,max:r.max+c.max}),{min:0,max:0})}function en(t){let o=t.loadout;if(!o)return null;let e=t.tiers&&t.tiers.length>0?t.tiers.map(s=>s.models):[t.models],n=H(o).models;return{defaults:n,tiers:e.map(s=>new Map([...n].map(([a,r])=>[a,tn(s,a)??(tn(t.models,a)?{min:0,max:0}:{min:r,max:r})])))}}var nn=(t,o)=>[...t.values()].reduce((e,n)=>e+n[o],0);function q(t,o){let e=en(t);if(!e)return null;let{defaults:n}=e,s=[...n.keys()];for(let a of e.tiers){if(o<nn(a,"min")||o>nn(a,"max"))continue;let r=new Map(s.map(f=>{let{min:m,max:l}=a.get(f);return[f,Math.min(l,Math.max(m,n.get(f)))]})),c=o-[...r.values()].reduce((f,m)=>f+m,0);for(;c!==0;){let f=c>0,l=s.filter(u=>f?r.get(u)<a.get(u).max:r.get(u)>a.get(u).min).reduce((u,d)=>n.get(d)>n.get(u)?d:u),i=f?a.get(l).max-r.get(l):r.get(l)-a.get(l).min,p=Math.min(i,Math.abs(c));r.set(l,r.get(l)+(f?p:-p)),c+=f?-p:p}return r}return null}function on(t,o){let e=q(t,o),n=en(t);if(!e||!n)return[];let s=[...n.defaults.keys()],a=f=>s.map(m=>f.get(m)).join(","),r=[e],c=new Set([a(e)]);for(let f of n.tiers){let m=s.map(u=>f.get(u).min),l=s.map(u=>f.get(u).max),i=[],p=(u,d)=>{if(u===s.length){if(d!==0)return;let $=new Map(s.map((O,x)=>[O,i[x]])),_=a($);c.has(_)||(c.add(_),r.push($));return}let g=m.slice(u+1).reduce(($,_)=>$+_,0),b=l.slice(u+1).reduce(($,_)=>$+_,0);for(let $=Math.max(m[u],d-b);$<=Math.min(l[u],d-g);$++)i.push($),p(u+1,d-$),i.pop()};p(0,o)}return r}function En(t,o){let{models:e,counts:n}=H(t),s=new Map(n);for(let[a,r]of o){let c=r-(e.get(a)??0);c!==0&&j(s,t.templates.find(f=>f.model===a)?.items??[],c)}return[...s.values()].some(a=>a<0)?null:new Map([...s].filter(([,a])=>a>0))}function Un(t,o){let e=new Map;for(let n of t.stock){if(n.model===void 0){j(e,n.items);continue}let s=o.get(n.model)??0;if(s===0)continue;if(n.models===0)return null;let a=n.items.length>0?n.items:(t.templates.find(r=>r.model===n.model)?.items??[]).map(r=>({...r,count:r.count*n.models}));for(let r of a){if(r.count*s%n.models!==0)return null;e.set(r.id,(e.get(r.id)??0)+r.count*s/n.models)}}return e}function sn(t,o){let e=En(t,o),n=Un(t,o);for(let a of[e,n])if(a&&tt(t,o,a).length===0)return{counts:a,legal:!0};let s=e??n;return s?{counts:s,legal:!1}:null}var Cn="\u2026truncated",$t=t=>t.map(o=>`${o.id}:${o.count}`).join(",");function Vn(t){let o=t.groups.map(n=>`${n.model}\xD7${n.count}[${$t(n.items)}]`);t.unit.length>0&&o.push(`unit[${$t(t.unit)}]`);let e=[...t.counts].sort(([n],[s])=>n<s?-1:n>s?1:0).map(([n,s])=>({id:n,count:s}));return`${o.join("; ")} => ${$t(e)}`}function an(t,o,e){let n=t.loadout&&q(t,o);if(!n)return[];let{configurations:s,truncated:a}=Zt(t.loadout,n,e),r=s.map(Vn);return a&&r.push(Cn),r}function fn(t,o,e){let n=o;return Dn(t,n?.loadout?Hn(t,n):zn(t,n,e))}function Dn(t,o){let e=t.max_model_count;if(e===void 0)return o;let n=s=>s>e;return{source:o.source,base:s=>n(s)?null:o.base(s),bounds:s=>n(s)?null:o.bounds(s),maximal:s=>n(s)?null:o.maximal(s),check:(s,a)=>n(s)?[{id:t.id,code:"invalid-model-count",message:`${t.id}: no squad size has ${s} models`}]:o.check(s,a),groups:(s,a)=>n(s)?null:o.groups(s,a),complete:(s,a)=>n(s)?null:o.complete(s,a),candidates:(s,a)=>n(s)?[]:o.candidates(s,a)}}var vt=(t,o)=>t<o?-1:t>o?1:0;function Tn(t){return t.sort((o,e)=>vt(o.id,e.id)||vt(o.code,e.code))}function un(t){let o=t.lastIndexOf("#");return o>0&&/^[1-9][0-9]*$/.test(t.slice(o+1))?t.slice(0,o):t}var rn=t=>t.map(o=>({id:o.id,count:o.count}));function Pn(t){let o=t.models.map(n=>n.name),e=n=>{let s=o.indexOf(un(n));return s<0?o.length:s};return[...H(t.loadout).models.keys()].map((n,s)=>({row:n,at:s})).sort((n,s)=>e(n.row)-e(s.row)||n.at-s.at).map(({row:n})=>n)}function cn(t,o){let e=a=>{let r=o.indexOf(a);return r<0?o.length:r},n=t.groups.map((a,r)=>({bundle:a,at:r})).sort((a,r)=>e(a.bundle.model)-e(r.bundle.model)||r.bundle.count-a.bundle.count||a.at-r.at),s=[];for(let{bundle:a}of n){let r=un(a.model),c=JSON.stringify(a.items),f=s.find(m=>m.model_name===r&&JSON.stringify(m.weapons)===c);f?f.count+=a.count:s.push({model_name:r,count:a.count,weapons:rn(a.items)})}return t.unit.length>0&&s.push({model_name:null,count:1,weapons:rn(t.unit)}),s}function Hn(t,o){let e=o.loadout,n=Pn(o),s=l=>{let i=new Map;return p=>(i.has(p)||i.set(p,l(p)),i.get(p))},a=s(l=>on(o,l)),r=l=>sn(e,l)?.counts??null,c=s(l=>{let i=q(o,l);return i?r(i):null}),f=s(l=>{let i=a(l).map(u=>bt(e,u)).filter(u=>u!==null);if(i.length===0)return null;let p=[...new Set(i.flatMap(u=>[...u.keys()]))].sort(vt);return new Map(p.map(u=>{let d=i.map(g=>g.get(u)??{min:0,max:0});return[u,{min:Math.min(...d.map(g=>g.min)),max:Math.max(...d.map(g=>g.max))}]}))}),m=(l,i)=>a(l).find(p=>tt(e,p,i).length===0)??null;return{source:"mfm",base:l=>{let i=c(l);return i&&new Map(i)},bounds:l=>{let i=f(l);return i&&new Map([...i].map(([p,u])=>[p,{...u}]))},maximal(l){let i=q(o,l),p=i&&r(i);if(!i)return null;let u=null,d=-1;return _t(e,i,g=>{let b=0;for(let[$,_]of g.counts)b+=Math.max(0,_-(p?.get($)??0));b>d&&(d=b,u=g.counts)}),u},check(l,i){if(a(l).length===0)return[{id:t.id,code:"invalid-model-count",message:`${t.id}: no squad size has ${l} models`}];if(m(l,i))return[];let u=f(l)??new Map,d=[];for(let g of new Set([...i.keys(),...u.keys()])){let b=i.get(g)??0,{min:$,max:_}=u.get(g)??{min:0,max:0};b>_?d.push({id:g,code:"exceeds-max",message:`${t.id}: ${b} \xD7 ${g} exceeds the most a legal loadout carries (${_})`}):b<$&&d.push({id:g,code:"below-min",message:`${t.id}: ${b} \xD7 ${g} is below the fewest a legal loadout carries (${$})`})}return d.length===0&&d.push({id:t.id,code:"swap-conflict",message:`${t.id}: no legal whole-model assignment carries exactly these counts`}),Tn(d)},groups(l,i){if(l<=1)return null;for(let p of a(l)){let u=kt(e,p,i);if(u)return cn(u,n)}return null},complete(l,i){for(let p of a(l)){let u=new Map(r(p)??[]);for(let[g,b]of i)u.set(g,Math.max(b,u.get(g)??0));let d=null;if(_t(e,p,g=>[...i].every(([b,$])=>(g.counts.get(b)??0)>=$)?(d=g,!0):!1,u),d){let{counts:g}=d;return{counts:new Map(g),groups:l>1?cn(d,n):null}}}return null},candidates:(l,i=D)=>an(o,l,Number.isFinite(i)?Math.max(0,Math.floor(i)):D)}}function zn(t,o,e){let n=o?.models,s=o?.tiers,a=(s?.length?s.map(c=>c.models):n?[n]:[]).map(c=>({min:c.reduce((f,m)=>f+(m.min??0),0),max:c.reduce((f,m)=>f+(m.max??0),0)})),r=c=>a.length===0||a.some(f=>c>=f.min&&c<=f.max);return{source:"wargear-options",base:c=>r(c)?Nt(t,c,e,n).counts:null,bounds:c=>r(c)?Y(t,c,e,n):null,maximal:c=>r(c)?Bt(t,c,e,n).counts:null,check:(c,f)=>zt(t,c,e,new Map(f),n,s),groups:(c,f)=>Ct(t,c,e,n,new Map(f)),complete:(c,f)=>lt(t,c,e,n,new Map(f)),candidates:(c,f)=>Wt(t,c,e,n,s,f)}}globalThis.MusterLoadout={unitLoadout:fn};})();
+
+</script>
+<script>
+(function(){
+"use strict";
+var D=null, S={fac:null,lists:{}}, UI={role:"all",q:"",src:"native",view:"lib",col:{}};
+var KEY="muster-roll-v1";
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{var v=JSON.parse(localStorage.getItem(KEY)||"null");if(v&&v.lists)S=v}catch(e){}}
+var LIM={"strike-force":{pts:2000,dp:3,unit:3,enh:4},"incursion":{pts:1000,dp:2,unit:2,enh:2}};
+
+/* ---------- index ---------- */
+var I={};
+function index(){
+  I.unit={};D.units.forEach(function(u){I.unit[u.key]=u});
+  I.weap={};D.weapons.forEach(function(w){I.weap[w.id]=w});
+  I.enh={};D.enh.forEach(function(e){I.enh[e.id]=e});
+  I.det={};D.dets.forEach(function(d){(I.det[d.id]=I.det[d.id]||[]).push(d)});
+  I.fac={};D.factions.forEach(function(f){I.fac[f.id]=f});
+  I.disp={};D.disp.forEach(function(d){I.disp[d.id]=d});
+  I.lead={};D.leaders.forEach(function(l){I.lead[l[0]]=l[1]});
+  I.byId={};D.units.forEach(function(u){(I.byId[u.id]=I.byId[u.id]||[]).push(u)});
+}
+function list(){var f=S.fac;if(!S.lists[f])S.lists[f]={size:"strike-force",dets:[],disp:"",units:[],n:1};return S.lists[f]}
+function famUnits(){return D.fam[S.fac]}
+function facDets(){var f=I.fac[S.fac];return D.dets.filter(function(d){return d.f===S.fac||(f.p&&d.f===f.p)})}
+function lockedKeys(){var o={};famUnits().allies.forEach(function(a){if(a.excl&&a.src===S.fac)a.unit_ids.forEach(function(k){o[k]=a})});return o}
+function offered(a,L){return!a.det.length||a.det.some(function(d){return L.dets.indexOf(d)>=0})}
+function detNames(ids){return ids.map(function(id){var d=I.det[id];return d?d[0].n:id}).join(" or ")}
+function attribute(key,L){
+  var nat=famUnits().units.indexOf(key)>=0,lk=lockedKeys();
+  if(nat&&!lk[key])return{rule:null,ok:true};
+  var cands=famUnits().allies.filter(function(a){return a.unit_ids.indexOf(key)>=0&&(nat?a.excl:!a.excl)});
+  var on=cands.filter(function(a){return offered(a,L)})[0];
+  if(on)return{rule:on,ok:true};
+  return{rule:cands[0]||null,ok:false,need:cands.filter(function(a){return a.det.length}).map(function(a){return detNames(a.det)})};
+}
+function dwSet(L){var o={};facDets().filter(function(d){return L.dets.indexOf(d.id)>=0}).forEach(function(d){d.mand.concat(d.gw).forEach(function(id){o[id]=1})});return o}
+function kwset(u){var s={};u.k.concat(u.fk,[u.n]).forEach(function(k){s[k.toLowerCase()]=1});return s}
+function hasAll(s,need){return need.every(function(k){return s[k.toLowerCase()]})}
+var LO=null,LV={},LC={};
+function viewOf(key){if(LV[key]!==undefined)return LV[key];var e=LO&&LO[key];var v=null;try{v=e&&window.MusterLoadout?window.MusterLoadout.unitLoadout(e.u,e.c,[]):null}catch(x){v=null}LV[key]=v;return v}
+function loadoutOf(e){
+  var v=viewOf(e.key);if(!v)return null;
+  var ck=e.key+"|"+e.models+"|"+JSON.stringify(e.pick||{});if(LC[ck])return LC[ck];
+  var pick=e.pick||{},ids=Object.keys(pick),res=null;
+  try{if(ids.length)res=v.complete(e.models,new Map(ids.map(function(i){return[i,pick[i]]})));
+    if(!res){var b=v.base(e.models);if(!b)return null;res={counts:b,groups:e.models>1?v.groups(e.models,b):null};if(ids.length)e.pick={}}}catch(x){return null}
+  var o={counts:res.counts,groups:res.groups,view:v};if(ids.length&&!e.pick.__dummy)LC[ck]=o;else if(!ids.length)LC[ck]=o;return o;
+}
+function rng(r){return r==null||r===""||/melee/i.test(String(r))?"Melee":(/^\d+$/.test(String(r))?r+'"':r)}
+function wname(u,id){var k=u.w.filter(function(x){return x.slice(x.indexOf(":")+1)===id})[0],w=k&&I.weap[k];return w?w.n:id.replace(/-/g," ").replace(/^./,function(c){return c.toUpperCase()})}
+function wcost(u,counts){var t=0;(u.wc||[]).forEach(function(x){t+=x[1]*(counts.get(x[0])||0)});return t}
+function wlist(u,ws){return ws.map(function(w){return(w.count>1?w.count+"x ":"")+wname(u,w.id)}).join(", ")}
+function loSummary(u,lo,models){
+  if(!lo)return"";
+  if(lo.groups&&lo.groups.length)return lo.groups.map(function(g){return(g.model_name?g.model_name+(g.count>1?" x"+g.count:"")+": ":"Unit: ")+wlist(u,g.weapons)}).join("\n");
+  var ws=[];lo.counts.forEach(function(n,id){if(n>0)ws.push({id:id,count:n})});return wlist(u,ws);
+}
+function isChar(u){return u.r==="character"||u.r==="epic-hero"||u.k.indexOf("Character")>=0}
+function roleOf(u){if(u.r==="epic-hero")return"Epic Hero";if(isChar(u))return"Character";if(u.r==="battleline")return"Battleline";if(u.r==="dedicated-transport")return"Transport";return"Other"}
+function sizes(u){var s={};u.pts.forEach(function(t){var hi=t.models_max||t.models;for(var m=t.models;m<=hi;m++)s[m]=1});return Object.keys(s).map(Number).sort(function(a,b){return a-b})}
+function cost(u,models,ord){
+  var t=u.pts.filter(function(t){var mn=t.unit_count_min;if(mn==null)return true;if(ord<mn)return false;return t.unit_count_max==null||ord<=t.unit_count_max}).sort(function(a,b){return a.models-b.models});
+  if(!t.length)return 0;var c=t[0];t.forEach(function(x){if(models>=x.models)c=x});return c.cost;
+}
+function minCost(u){var s=sizes(u);return s.length?cost(u,s[0],1):0}
+function enhEligible(e,u,war,L){
+  var has={};u.k.concat(u.fk,[u.n]).forEach(function(k){has[k]=1});
+  if(L.dets.indexOf(e.d)<0)return"its detachment is not selected";
+  if(!isChar(u)&&!e.up)return"Characters only";
+  if((u.r==="epic-hero"||has["Epic Hero"])&&!e.epic)return"not for Epic Heroes";
+  if(e.nw&&war)return"bearer cannot be Warlord";
+  var okK=e.kg.length===0&&e.dg.length===0||e.kg.some(function(g){return g.every(function(k){return has[k]})})||e.dg.some(function(g){return g[0]===u.id&&g[1].every(function(k){return has[k]})});
+  if(!okK)return"keyword requirements not met";
+  if(e.ex.some(function(k){return has[k]}))return"excluded keyword";
+  if(e.ra.some(function(a){return u.a.indexOf(a)<0}))return"missing required ability";
+  return null;
+}
+
+/* ---------- calculations ---------- */
+function calc(){
+  var L=list(),ord={},rows=[],total=0;
+  L.units.forEach(function(e){
+    var u=I.unit[e.key];ord[e.key]=(ord[e.key]||0)+1;
+    var c=cost(u,e.models,ord[e.key]);var en=e.enh?I.enh[e.enh]:null;
+    var ec=en?en.c:0;var lo=loadoutOf(e),wc=lo?wcost(u,lo.counts):0;total+=c+ec+wc;var at=attribute(e.key,L);rows.push({e:e,u:u,c:c,ec:ec,wc:wc,lo:lo,en:en,at:at,ally:!!at.rule});
+  });
+  return{rows:rows,total:total};
+}
+function check(C){
+  var L=list(),lim=LIM[L.size],out=[],rows=C.rows;
+  function add(l,m){out.push({l:l,m:m})}
+  if(C.total>lim.pts)add("error","Army is "+(C.total-lim.pts)+" points over the "+lim.pts+" limit.");
+  var dets=L.dets.map(function(id){return facDets().filter(function(d){return d.id===id})[0]}).filter(Boolean);
+  var dp=dets.reduce(function(s,d){return s+d.dp},0);
+  if(dp>lim.dp)add("error","Detachments cost "+dp+" detachment points, over the "+lim.dp+" budget.");
+  if(!dets.length)add("warn","No detachment selected.");
+  if(!L.disp)add("warn","No force disposition selected.");
+  else if(dets.length&&!dets.some(function(d){return d.fd.indexOf(L.disp)>=0}))add("warn",(I.disp[L.disp]||{}).n+" is not offered by your detachments.");
+  var tagc={};dets.forEach(function(d){d.tags.forEach(function(t){tagc[t]=(tagc[t]||0)+1})});
+  Object.keys(tagc).forEach(function(t){if(tagc[t]>1)add("error","More than one detachment shares the \""+t+"\" tag.")});
+  var wl=rows.filter(function(r){return r.e.war});
+  if(rows.length&&!wl.length)add("error","Choose a Warlord.");
+  wl.forEach(function(r){if(!isChar(r.u)&&!r.u.ncw)add("error",r.u.n+" is not a Character and cannot be Warlord.")});
+  dets.forEach(function(d){if(d.mand.length&&wl.length&&!wl.some(function(r){return d.mand.indexOf(r.u.id)>=0}))add("error",d.n+" needs a Warlord from its required datasheets.");
+    var rs=d.restr||{};rows.forEach(function(r){var has={};r.u.k.concat(r.u.fk,[r.u.n]).forEach(function(k){has[k]=1});
+      if((rs.required_keywords||[]).some(function(k){return!has[k]}))add("error",r.u.n+" lacks a keyword required by "+d.n+".");
+      if((rs.excluded_keywords||[]).some(function(k){return has[k]}))add("error",r.u.n+" carries a keyword excluded by "+d.n+".");
+      if(d.excl.indexOf(r.u.id)>=0)add("error",r.u.n+" cannot be taken with "+d.n+".")})});
+  var cp={};rows.forEach(function(r){var k=r.u.id,l=lim.unit;
+    if(r.u.r==="epic-hero"||r.u.k.indexOf("Epic Hero")>=0)l=1;else if(r.u.r==="battleline"||r.u.r==="dedicated-transport")l*=2;
+    var o=cp[k]||(cp[k]={n:0,l:l,name:r.u.n});o.n++;o.l=Math.max(o.l,l)});
+  Object.keys(cp).forEach(function(k){if(cp[k].n>cp[k].l)add("error",cp[k].n+" x "+cp[k].name+" is over the limit of "+cp[k].l+".")});
+  var enhSet={},uses={};
+  rows.forEach(function(r){if(!r.en)return;uses[r.en.id]=(uses[r.en.id]||0)+1;if(!r.en.nolimit)enhSet[r.en.id]=1;
+    var why=enhEligible(r.en,r.u,r.e.war,L);if(why)add("error",r.en.n+" on "+r.u.n+": "+why+".");
+    if(r.en.rw.length&&r.lo){var miss=r.en.rw.filter(function(id){return!(r.lo.counts.get(id)>0)});
+      if(miss.length)add("error",r.en.n+" needs "+miss.map(function(id){return wname(r.u,id)}).join(", ")+" in "+r.u.n+"'s loadout.")}});
+  Object.keys(uses).forEach(function(id){if(uses[id]>I.enh[id].mx)add("error",I.enh[id].n+" is taken "+uses[id]+" times, max "+I.enh[id].mx+".")});
+  var ne=Object.keys(enhSet).length;if(ne>lim.enh)add("error","Army takes "+ne+" enhancements, over the limit of "+lim.enh+".");
+  var dw=dwSet(L);
+  rows.forEach(function(r){if(r.at.ok)return;
+    add("error",r.u.n+(r.at.need&&r.at.need.length?" can only be taken with the "+r.at.need.join(" or ")+" detachment.":" is not available to this faction."))});
+  rows.forEach(function(r){
+    if(r.u.cbw&&r.e.war&&!dw[r.u.id])add("error",r.u.n+" cannot be your Warlord.");
+    if(r.u.nex&&r.en)add("error",r.u.n+" cannot take Enhancements.")});
+  var sc=rows.filter(function(r){return r.u.sc&&!(r.u.cbw&&!dw[r.u.id])});
+  if(wl.length&&sc.length&&!sc.some(function(r){return r.e.war}))add("error","The Warlord must be one of: "+sc.map(function(r){return r.u.n}).filter(function(n,i,a){return a.indexOf(n)===i}).join(", ")+".");
+  var pools={};
+  rows.forEach(function(r){if(r.at.ok&&r.at.rule)(pools[r.at.rule.id]=pools[r.at.rule.id]||{a:r.at.rule,m:[]}).m.push(r)});
+  Object.keys(pools).forEach(function(id){var a=pools[id].a,m=pools[id].m;
+    var pl=a.points_limits.filter(function(p){return p.battle_size===L.size})[0];
+    var sum=m.reduce(function(s,r){return s+r.c+r.ec+r.wc},0);
+    if(pl&&sum>pl.max_points)add("error",a.label+" allies total "+sum+" pts, over their "+pl.max_points+" point cap.");
+    if(a.max_units!=null&&m.length>a.max_units)add("error",a.label+" allies: "+m.length+" units, max "+a.max_units+".");
+    m.forEach(function(r){
+      if(a.cbw&&r.e.war&&!dw[r.u.id])add("error",r.u.n+" cannot be Warlord (allied under "+a.label+").");
+      if(a.cte&&r.en)add("error",r.u.n+" cannot take an Enhancement (allied under "+a.label+").")});
+    if(a.wrk&&wl.length&&!wl.some(function(r){return r.u.k.concat(r.u.fk).indexOf(a.wrk)>=0}))add("warn","With "+a.label+" allies, the Warlord should have the "+a.wrk+" keyword.");
+    a.blr.forEach(function(kw){var lw=kw.toLowerCase(),bl=0,ot=0;
+      m.forEach(function(r){if(!kwset(r.u)[lw])return;if(r.u.r==="battleline"||kwset(r.u)["battleline"])bl++;else ot++});
+      if(ot>bl)add("error",a.label+" allies: "+ot+" non-Battleline "+kw+" units outnumber "+bl+" Battleline.")});
+    if(a.excl)return;
+    var sets=m.map(function(r){return kwset(r.u)});
+    a.kl.forEach(function(l){if(l.battle_size!==L.size)return;
+      var counted=[];sets.forEach(function(st,i){if(st[l.keyword.toLowerCase()])counted.push(i)});
+      var ex={};(l.exemptions||[]).forEach(function(e){var donors=sets.filter(function(st){return hasAll(st,e.donor_keywords)}).length;
+        counted.forEach(function(i){if(donors>0&&!ex[i]&&hasAll(sets[i],e.receiver_keywords)){ex[i]=1;donors--}})});
+      var n=counted.filter(function(i){return!ex[i]}).length;
+      if(n>l.max_count)add("error",a.label+" allies: "+n+" "+l.keyword+" unit"+(n>1?"s":"")+", max "+l.max_count+".")});
+    if(a.kle){var present={};a.kl.forEach(function(l){sets.forEach(function(st){if(st[l.keyword.toLowerCase()])present[l.keyword]=1})});
+      if(Object.keys(present).length>1)add("error",a.label+" allies may include only one of: "+Object.keys(present).join(", ")+".")}
+  });
+  function sameK(a,b){return a.length===b.length&&a.slice().sort().every(function(k,i){return k===b.slice().sort()[i]})}
+  (I.fac[S.fac].kl||[]).forEach(function(kl){var max=kl.max,ov=false;
+    dets.forEach(function(d){d.ko.forEach(function(o){if(sameK(o.keywords,kl.keywords)){max=ov?Math.max(max,o.max):o.max;ov=true}})});
+    var ex=kl.exempt_faction_keywords||[];
+    var cnt=rows.filter(function(r){return!r.u.fk.some(function(k){return ex.indexOf(k)>=0})}).map(function(r){return kwset(r.u)});
+    var n=kl.mode==="alternatives"?kl.keywords.filter(function(k){return cnt.some(function(st){return st[k.toLowerCase()]})}).length:cnt.filter(function(st){return hasAll(st,kl.keywords)}).length;
+    if(n>max)add("error","Army includes "+n+" of "+kl.keywords.join(" + ")+", over the limit of "+max+".")});
+  dets.forEach(function(d){d.um.forEach(function(m){var n=rows.filter(function(r){return kwset(r.u)[m.keyword.toLowerCase()]}).length;
+    if(n<m.min)add("error",d.n+" requires "+m.min+"+ "+m.keyword+" units, you have "+n+".")})});
+  return out;
+}
+
+/* ---------- rendering ---------- */
+function renderSetup(){
+  var fs=D.factions.filter(function(f){return D.fam[f.id]&&D.fam[f.id].units.length});
+  fs.sort(function(a,b){return a.n.localeCompare(b.n)});
+  $("fac").innerHTML=fs.map(function(f){var p=f.p?" ("+I.fac[f.p].n+")":"";return'<option value="'+f.id+'"'+(f.id===S.fac?" selected":"")+'>'+esc(f.n+p)+'</option>'}).join("");
+  var L=list();
+  Array.prototype.forEach.call($("size").children,function(b){b.setAttribute("aria-pressed",String(b.dataset.size===L.size))});
+  $("disp").innerHTML='<option value="">None</option>'+D.disp.map(function(d){return'<option value="'+d.id+'"'+(d.id===L.disp?" selected":"")+' title="'+esc(d.t)+'">'+esc(d.n)+'</option>'}).join("");
+  var lim=LIM[L.size],ds=facDets(),used=ds.filter(function(d){return L.dets.indexOf(d.id)>=0}).reduce(function(s,d){return s+d.dp},0);
+  $("detLab").textContent="Detachments ("+used+" of "+lim.dp+" detachment points)";
+  $("dets").innerHTML=ds.length?ds.map(function(d){var on=L.dets.indexOf(d.id)>=0;
+    return'<label class="det'+(on?" on":"")+'"><input type="checkbox" data-det="'+d.id+'"'+(on?" checked":"")+'><span><b>'+esc(d.n)+'</b><small>'+d.dp+' DP'+(d.fd.length?" · "+esc(d.fd.map(function(x){return(I.disp[x]||{}).n||x}).join(", ")):"")+'</small></span></label>'}).join(""):'<div class="empty">No detachments in the dataset for this faction yet.</div>';
+  var h="";var f=I.fac[S.fac];
+  (f.rules||[]).forEach(function(r){h+='<div class="rule"><h3>'+esc(r.n)+'</h3>'+esc(r.t)+'</div>'});
+  ds.filter(function(d){return L.dets.indexOf(d.id)>=0}).forEach(function(d){
+    d.rule.forEach(function(r){h+='<div class="rule"><h3>'+esc(d.n)+': '+esc(r.n)+'</h3>'+esc(r.t)+'</div>'});
+    d.enh.forEach(function(id){var e=I.enh[id];if(e)h+='<div class="rule"><h3>'+esc(e.n)+' <span class="num">('+e.c+' pts)</span></h3>'+esc(e.t)+'</div>'})});
+  $("rules").innerHTML=h||'<div class="rule">Select a detachment to read its rules.</div>';
+}
+function srcOptions(){
+  var L=list(),o=[{v:"native",l:I.fac[S.fac].n+" units"}];
+  famUnits().allies.forEach(function(a){o.push({v:a.id,l:"Allies: "+a.label+(offered(a,L)?"":" (needs "+detNames(a.det)+")")})});
+  return o;
+}
+function renderLib(){
+  var so=srcOptions();if(!so.some(function(o){return o.v===UI.src}))UI.src="native";
+  $("src").innerHTML=so.map(function(o){return'<option value="'+o.v+'"'+(o.v===UI.src?" selected":"")+'>'+esc(o.l)+'</option>'}).join("");
+  var roles=["all","Epic Hero","Character","Battleline","Transport","Other"];
+  $("roles").innerHTML=roles.map(function(r){return'<button data-role="'+r+'" aria-pressed="'+(UI.role===r)+'">'+(r==="all"?"All":r==="Character"?"Characters":r==="Epic Hero"?"Epic Heroes":r)+'</button>'}).join("");
+  var L0=list(),pool=UI.src==="native"?null:famUnits().allies.filter(function(a){return a.id===UI.src})[0];
+  var lk=lockedKeys();
+  var keys=pool?pool.unit_ids:famUnits().units.filter(function(k){return!lk[k]});
+  var off=pool?offered(pool,L0):true;
+  var banner="";
+  if(pool){var pl=pool.points_limits.filter(function(p){return p.battle_size===L0.size})[0];
+    banner='<div class="issue '+(off?"ok":"warn")+'" style="margin:10px 14px">'+(off?esc(pool.label)+" allies are available":"Select the "+esc(detNames(pool.det))+" detachment to take these units")+(pl?" · up to "+pl.max_points+" pts at this battle size":"")+(pool.cbw?" · cannot be Warlord":"")+(pool.cte?" · no enhancements":"")+'.</div>'}
+  else if(Object.keys(lk).length){var ex=famUnits().allies.filter(function(a){return a.excl&&a.src===S.fac});
+    banner='<div class="issue warn" style="margin:10px 14px">'+Object.keys(lk).length+' units are held back: they need '+esc(ex.map(function(a){return detNames(a.det)}).join(" or "))+' (see the allies list).</div>'}
+  var q=UI.q.trim().toLowerCase();
+  var us=keys.map(function(k){return I.unit[k]}).filter(Boolean).filter(function(u){
+    if(UI.role!=="all"&&roleOf(u)!==UI.role)return false;
+    if(q&&(u.n+" "+u.k.join(" ")).toLowerCase().indexOf(q)<0)return false;return true});
+  us.sort(function(a,b){return a.n.localeCompare(b.n)});
+  function row(u){
+    var s=sizes(u),mc=minCost(u),ok=s.length>0;
+    var lead=I.lead[u.id];
+    return'<div class="u"><div class="nm"><button data-sheet="'+esc(u.key)+'">'+esc(u.n)+'</button>'+(u.prov?'<span class="tag">provisional pts</span>':'')+
+    '<small>'+(ok?(s.length>1?s[0]+" to "+s[s.length-1]+" models":s[0]+" model"+(s[0]>1?"s":"")):"no points yet")+(lead?" \u00b7 leads "+lead.length+" unit"+(lead.length>1?"s":""):"")+'</small></div>'+
+    '<span class="pts">'+(ok?"from "+mc:"")+'</span><button class="add" data-add="'+esc(u.key)+'" aria-label="Add '+esc(u.n)+'"'+(ok&&off?"":" disabled")+'>+</button></div>'}
+  var order=["Epic Hero","Character","Battleline","Transport","Other"],titles={"Epic Hero":"Epic Heroes","Character":"Characters","Battleline":"Battleline","Transport":"Transports","Other":"Other units"};
+  var secs=order.map(function(t){return{t:t,us:us.filter(function(u){return roleOf(u)===t})}}).filter(function(x){return x.us.length});
+  $("lib").innerHTML=secs.length?secs.map(function(x){
+    var shut=!!UI.col[x.t]&&!q;
+    return'<button class="sec" data-sec="'+x.t+'" aria-expanded="'+(!shut)+'"><span>'+titles[x.t]+' <span class="num">'+x.us.length+'</span></span><span aria-hidden="true">'+(shut?"\u25B8":"\u25BE")+'</span></button>'+(shut?"":x.us.map(row).join(""))}).join(""):'<div class="empty">No units match.</div>';
+  $("lib").innerHTML=banner+$("lib").innerHTML;
+}
+function renderArmy(){
+  var L=list(),C=calc(),lim=LIM[L.size],iss=check(C);
+  var pct=Math.min(100,C.total/lim.pts*100);
+  var dp=facDets().filter(function(d){return L.dets.indexOf(d.id)>=0}).reduce(function(s,d){return s+d.dp},0);
+  var ne={};C.rows.forEach(function(r){if(r.en&&!r.en.nolimit)ne[r.en.id]=1});
+  $("gauge").innerHTML='<div class="big"><b>'+C.total+'</b><span class="num" style="color:var(--mute)">/ '+lim.pts+' pts</span></div>'+
+    '<div class="bar'+(C.total>lim.pts?" over":"")+'"><i style="width:'+pct+'%"></i></div>'+
+    '<div class="stats"><span>'+C.rows.length+' units</span><span>'+dp+'/'+lim.dp+' detachment pts</span><span>'+Object.keys(ne).length+'/'+lim.enh+' enhancements</span><span>'+(lim.pts-C.total)+' pts left</span></div>';
+  var errs=iss.filter(function(i){return i.l==="error"}).length;
+  $("issues").innerHTML=(C.rows.length&&!iss.length?'<div class="issue ok">List passes all modelled checks.</div>':"")+iss.map(function(i){return'<div class="issue '+i.l+'">'+esc(i.m)+'</div>'}).join("");
+  if(!C.rows.length){$("army").innerHTML='<div class="empty">Your list is empty. Add units from the armoury.</div>';return}
+  var ordn={},ordOf={};C.rows.forEach(function(r){ordn[r.u.key]=(ordn[r.u.key]||0)+1;ordOf[r.e.id]=ordn[r.u.key]});
+  function tagName(o){return o.u.n+(ordn[o.u.key]>1?" ("+ordOf[o.e.id]+")":"")}
+  var H=C.rows.map(function(r,i){
+    var e=r.e,u=r.u,s=sizes(u);
+    var enhOpts="",dwL=dwSet(L),noEnh=(r.at.rule&&r.at.rule.cte)||u.nex,noWar=(u.cbw||(r.at.rule&&r.at.rule.cbw))&&!dwL[u.id];
+    if(L.dets.length&&!noEnh){var opts=D.enh.filter(function(x){return L.dets.indexOf(x.d)>=0&&(x.id===e.enh||!enhEligible(x,u,e.war,L))});
+      if(opts.length)enhOpts='<label>Enhancement <select data-enh="'+e.id+'"><option value="">None</option>'+opts.map(function(x){return'<option value="'+x.id+'"'+(x.id===e.enh?" selected":"")+'>'+esc(x.n)+' ('+x.c+')</option>'}).join("")+'</select></label>'}
+    var att="";
+    var bg=I.lead[u.id];
+    if(bg){var cands=C.rows.filter(function(o){return o.e.id!==e.id&&bg.indexOf(o.u.id)>=0});
+      if(cands.length||e.att)att='<label>Leads <select data-att="'+e.id+'"><option value="">Not attached</option>'+cands.map(function(o){return'<option value="'+o.e.id+'"'+(o.e.id===e.att?" selected":"")+'>'+esc(tagName(o))+'</option>'}).join("")+'</select></label>'}
+    var attTo="";if(e.att){var t=C.rows.filter(function(o){return o.e.id===e.att})[0];if(t)attTo=" \u00b7 leading "+esc(tagName(t))}
+    return'<div class="entry"'+(r.at.ok?"":' style="box-shadow:inset 3px 0 var(--bad)"')+'><div class="hd"><div class="t"><button class="nm" data-sheet="'+esc(u.key)+'">'+esc(u.n)+'</button>'+(e.war?' <span class="war">Warlord</span>':'')+(r.ally&&r.at.rule?'<span class="tag">ally: '+esc(r.at.rule.label)+'</span>':'')+(!r.at.ok?'<span class="tag" style="color:var(--bad);border-color:var(--bad)">not allowed</span>':'')+'<small style="display:block;color:var(--mute)">'+esc(roleOf(u))+attTo+(r.en?' · '+esc(r.en.n):'')+'</small></div>'+
+      '<span class="pts">'+(r.c+r.ec+r.wc)+' pts</span><button class="x" data-rm="'+e.id+'" aria-label="Remove '+esc(u.n)+'">Remove</button></div>'+
+      '<div class="ctl">'+(s.length>1?'<label>Models <select data-models="'+e.id+'">'+s.map(function(m){return'<option'+(m===e.models?" selected":"")+'>'+m+'</option>'}).join("")+'</select></label>':'<span class="chip">'+e.models+' model'+(e.models>1?"s":"")+'</span>')+
+      ((isChar(u)||u.ncw)&&!noWar?'<label><input type="radio" name="warlord" data-war="'+e.id+'"'+(e.war?" checked":"")+'> Warlord</label>':'')+enhOpts+att+
+      '<button class="x" data-dup="'+e.id+'">Duplicate</button></div>'+wgPanel(r,e)+'</div>'});
+  var byId={};C.rows.forEach(function(r,i){byId[r.e.id]=i});
+  var leadersOf={};C.rows.forEach(function(r){if(r.e.att!=null&&byId[r.e.att]!=null)(leadersOf[r.e.att]=leadersOf[r.e.att]||[]).push(r)});
+  var inAtt={};Object.keys(leadersOf).forEach(function(h){inAtt[h]=1;leadersOf[h].forEach(function(l){inAtt[l.e.id]=1})});
+  var out="",att="";
+  C.rows.forEach(function(r){if(!leadersOf[r.e.id])return;
+    att+='<div class="atg">'+H[byId[r.e.id]]+leadersOf[r.e.id].map(function(l){return'<div class="atl">'+H[byId[l.e.id]]+'</div>'}).join("")+'</div>'});
+  var n=Object.keys(leadersOf).length;
+  if(att)out+='<div class="sec2"><span>Attached units <span class="num">'+n+'</span></span></div>'+att;
+  var order=["Epic Hero","Character","Battleline","Transport","Other"],titles={"Epic Hero":"Epic Heroes","Character":"Characters","Battleline":"Battleline","Transport":"Transports","Other":"Other units"};
+  order.forEach(function(t){var m=C.rows.filter(function(r){return!inAtt[r.e.id]&&roleOf(r.u)===t});if(!m.length)return;
+    out+='<div class="sec2"><span>'+titles[t]+' <span class="num">'+m.length+'</span></span></div>'+m.map(function(r){return H[byId[r.e.id]]}).join("")});
+  $("army").innerHTML=out;
+}
+function wgPanel(r,e){
+  var u=r.u,lo=r.lo;if(!lo)return"";
+  var sum=loSummary(u,lo,e.models),costTxt=r.wc?' <span class="num war">+'+r.wc+' pts wargear</span>':"";
+  var h='<div class="wg"><div class="wgh"><button class="x" data-wgt="'+e.id+'" aria-expanded="'+(!!e.open)+'">Wargear '+(e.open?"\u25B4":"\u25BE")+'</button>'+costTxt+'</div>'+
+    '<div class="wgs">'+esc(sum)+'</div>';
+  if(e.open){
+    var bounds=lo.view.bounds(e.models)||new Map(),base=lo.view.base(e.models)||new Map(),rows="";
+    var costOf={};(u.wc||[]).forEach(function(x){costOf[x[0]]=x[1]});
+    bounds.forEach(function(b,id){var bs=base.get(id)||0;if(b.max<=bs)return;var n=lo.counts.get(id)||0;
+      rows+='<div class="wgr"><span class="wgn">'+esc(wname(u,id))+(costOf[id]?' <small class="num">+'+costOf[id]+' pts each</small>':'')+'</span>'+
+        '<span class="wgc"><button class="x" data-wgm="'+e.id+'|'+esc(id)+'" aria-label="Fewer '+esc(wname(u,id))+'"'+(n<=bs?" disabled":"")+'>\u2212</button><b class="num">'+n+'</b><button class="x" data-wgp="'+e.id+'|'+esc(id)+'" aria-label="More '+esc(wname(u,id))+'"'+(n>=b.max?" disabled":"")+'>+</button><small class="num">max '+b.max+'</small></span></div>'});
+    h+=rows?'<div class="wgo">'+rows+'</div>':'<div class="wgs">No wargear options for this unit at '+e.models+' model'+(e.models>1?"s":"")+'.</div>';
+    if(e.msg)h+='<div class="issue warn">'+esc(e.msg)+'</div>';
+    var ids=[];lo.counts.forEach(function(n,id){if(n>0)ids.push(id)});
+    h+='<div class="tbl"><table><tr><th>Equipped</th><th class="num">Qty</th><th class="num">Rng</th><th class="num">A</th><th class="num">BS/WS</th><th class="num">S</th><th class="num">AP</th><th class="num">D</th><th>Keywords</th></tr>';
+    ids.forEach(function(id){var k=u.w.filter(function(x){return x.slice(x.indexOf(":")+1)===id})[0],w=k&&I.weap[k];
+      if(!w){h+='<tr><td>'+esc(wname(u,id))+'</td><td class="num">'+lo.counts.get(id)+'</td><td colspan="7"></td></tr>';return}
+      w.p.forEach(function(p,i){var s=p.s||{};h+='<tr><td>'+esc(p.n||w.n)+'</td><td class="num">'+(i?"":lo.counts.get(id))+'</td><td class="num">'+rng(p.r)+'</td><td class="num">'+esc(s.A)+'</td><td class="num">'+esc(s.BS!=null?s.BS+"+":s.WS!=null?s.WS+"+":"-")+'</td><td class="num">'+esc(s.S)+'</td><td class="num">'+esc(s.AP)+'</td><td class="num">'+esc(s.D)+'</td><td class="wrapt">'+esc((p.k||[]).join(", "))+'</td></tr>'})});
+    h+='</table></div>';
+  }
+  return h+'</div>';
+}
+function wgStep(e,id,dir){
+  var u=I.unit[e.key],lo=loadoutOf(e);if(!lo)return;e.msg="";
+  var base=lo.view.base(e.models)||new Map(),cur=function(i){return lo.counts.get(i)||0};
+  var slots=((LO[e.key]||{}).c||{}).loadout;slots=(slots&&slots.slots)||[];
+  var bundles=[];slots.forEach(function(sl){(sl.choices||[]).forEach(function(c){if(c.some(function(x){return x.id===id}))bundles.push(c)})});
+  function legal(p){var ids=Object.keys(p);if(!ids.length)return true;try{return!!lo.view.complete(e.models,new Map(ids.map(function(i){return[i,p[i]]})))}catch(x){return false}}
+  function set(p,i,t){t=Math.max(0,t);if(t<=(base.get(i)||0))delete p[i];else p[i]=t}
+  function attempt(start){
+    var p=JSON.parse(JSON.stringify(start)),q;
+    q=JSON.parse(JSON.stringify(p));set(q,id,cur(id)+dir);if(legal(q))return q;
+    for(var k=0;k<bundles.length;k++){q=JSON.parse(JSON.stringify(p));
+      bundles[k].forEach(function(x){if(x.id===id)set(q,x.id,cur(x.id)+dir*x.count);else if((base.get(x.id)||0)===0||q[x.id]!=null)set(q,x.id,cur(x.id)+dir*x.count)});
+      if(legal(q))return q}
+    return null;
+  }
+  var res=attempt(e.pick||{});
+  if(!res&&dir>0){res=attempt({});if(res)e.msg=wname(u,id)+" can't be combined with your other choices, so they were reset."}
+  if(res)e.pick=res;else e.msg="No legal loadout carries "+(cur(id)+dir)+" x "+wname(u,id)+" in this unit.";
+  renderAll();
+}
+function renderAll(){renderSetup();renderLib();renderArmy();save()}
+
+/* ---------- datasheet ---------- */
+function sheet(key){
+  var u=I.unit[key];if(!u)return;
+  var h='<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><h2>'+esc(u.n)+'</h2><div class="chip">'+esc(I.fac[u.f].n)+' · '+esc(roleOf(u))+'</div></div><button class="btn alt" data-close>Close</button></div>';
+  h+='<div class="tbl"><table><tr><th>Model</th><th class="num">M</th><th class="num">T</th><th class="num">W</th><th class="num">Sv</th><th class="num">Inv</th><th class="num">Ld</th><th class="num">OC</th></tr>'+
+    u.pr.map(function(p){return'<tr><td>'+esc(p[0])+'</td><td class="num">'+p[1]+'"</td><td class="num">'+p[2]+'</td><td class="num">'+p[3]+'</td><td class="num">'+p[4]+'+</td><td class="num">'+(p[5]?p[5]+"+":"-")+'</td><td class="num">'+p[6]+'+</td><td class="num">'+p[7]+'</td></tr>'}).join("")+'</table></div>';
+  h+='<div class="tbl"><table><tr><th>Points</th><th>Models</th><th class="num">Cost</th></tr>'+u.pts.map(function(t){return'<tr><td>'+(t.unit_count_min!=null&&(t.unit_count_min>1||t.unit_count_max!=null)?"Unit "+t.unit_count_min+(t.unit_count_max==null?"+":t.unit_count_max!==t.unit_count_min?" to "+t.unit_count_max:""):"Any copy")+'</td><td>'+t.models+(t.models_max?" to "+t.models_max:"")+'</td><td class="num">'+t.cost+'</td></tr>'}).join("")+'</table></div>';
+  var ws=u.w.map(function(k){return I.weap[k]}).filter(Boolean);
+  if(ws.length){h+='<div class="tbl"><table><tr><th>Weapon</th><th class="num">Rng</th><th class="num">A</th><th class="num">BS/WS</th><th class="num">S</th><th class="num">AP</th><th class="num">D</th><th>Keywords</th></tr>';
+    ws.forEach(function(w){w.p.forEach(function(p){var s=p.s||{};h+='<tr><td>'+esc(p.n||w.n)+'</td><td class="num">'+rng(p.r)+'</td><td class="num">'+esc(s.A)+'</td><td class="num">'+esc(s.BS!=null?s.BS+"+":s.WS!=null?s.WS+"+":"-")+'</td><td class="num">'+esc(s.S)+'</td><td class="num">'+esc(s.AP)+'</td><td class="num">'+esc(s.D)+'</td><td class="wrapt">'+esc((p.k||[]).join(", "))+'</td></tr>'})});
+    h+='</table></div>'}
+  var abs=u.a.map(function(id){return D.abilities[id]}).filter(function(a){return a&&a.t});
+  abs.forEach(function(a){h+='<div class="ab"><b>'+esc(a.n)+'</b>'+esc(a.t)+'</div>'});
+  var lead=I.lead[u.id];if(lead)h+='<div class="ab"><b>Can lead</b>'+esc(lead.map(function(id){var x=I.byId[id];return x?x[0].n:id}).join(", "))+'</div>';
+  h+='<div class="lab">Keywords</div><div style="font-size:.85rem;color:var(--mute)">'+esc(u.k.concat(u.fk).join(", "))+'</div>';
+  var o=$("ov");o.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+h+'</div>';o.hidden=false;
+}
+
+/* ---------- export ---------- */
+function exportText(){
+  var L=list(),C=calc(),f=I.fac[S.fac];
+  var ds=facDets().filter(function(d){return L.dets.indexOf(d.id)>=0}).map(function(d){return d.n});
+  var t=f.n+" | "+(L.size==="strike-force"?"Strike Force":"Incursion")+" | "+C.total+"/"+LIM[L.size].pts+" pts\n";
+  if(ds.length)t+="Detachment: "+ds.join(", ")+"\n";
+  if(L.disp)t+="Force disposition: "+I.disp[L.disp].n+"\n";
+  t+="\n";
+  function line(r,ind){return(ind?"  + ":"")+r.u.n+" ("+r.e.models+" model"+(r.e.models>1?"s":"")+") - "+(r.c+r.ec+r.wc)+" pts"+(r.e.war?" [Warlord]":"")+(r.en?"\n      Enhancement: "+r.en.n+" ("+r.ec+")":"")+"\n"+(r.lo?loSummary(r.u,r.lo,r.e.models).split("\n").map(function(l){return"      - "+l}).join("\n")+"\n":"")}
+  var ids={};C.rows.forEach(function(r){ids[r.e.id]=1});
+  var lead={},used={};C.rows.forEach(function(r){if(r.e.att!=null&&ids[r.e.att]){(lead[r.e.att]=lead[r.e.att]||[]).push(r);used[r.e.id]=1;used[r.e.att]=1}});
+  var ag=C.rows.filter(function(r){return lead[r.e.id]});
+  if(ag.length){t+="ATTACHED UNITS\n";ag.forEach(function(r){t+=line(r,false);lead[r.e.id].forEach(function(l){t+=line(l,true)})});t+="\n"}
+  [["Epic Hero","EPIC HEROES"],["Character","CHARACTERS"],["Battleline","BATTLELINE"],["Transport","TRANSPORTS"],["Other","OTHER UNITS"]].forEach(function(g){
+    var m=C.rows.filter(function(r){return!used[r.e.id]&&roleOf(r.u)===g[0]});if(!m.length)return;
+    t+=g[1]+"\n";m.forEach(function(r){t+=line(r,false)});t+="\n"});
+  t+="\nBuilt with Muster roll, powered by 40kdc-data (https://40kdc.alpacasoft.dev)";
+  return t;
+}
+
+/* ---------- events ---------- */
+function on(id,ev,fn){$(id).addEventListener(ev,fn)}
+function findE(id){return list().units.filter(function(e){return e.id===+id})[0]}
+function bind(){
+  on("fac","change",function(){S.fac=this.value;UI.src="native";renderAll()});
+  $("size").addEventListener("click",function(ev){var b=ev.target.closest("button");if(!b)return;list().size=b.dataset.size;renderAll()});
+  on("disp","change",function(){list().disp=this.value;renderAll()});
+  $("dets").addEventListener("change",function(ev){var id=ev.target.dataset.det;if(!id)return;var L=list(),i=L.dets.indexOf(id);if(i>=0)L.dets.splice(i,1);else L.dets.push(id);
+    L.units.forEach(function(e){if(e.enh&&L.dets.indexOf(I.enh[e.enh].d)<0)e.enh=null});renderAll()});
+  on("src","change",function(){UI.src=this.value;renderLib()});
+  on("q","input",function(){UI.q=this.value;renderLib()});
+  $("roles").addEventListener("click",function(ev){var b=ev.target.closest("button");if(!b)return;UI.role=b.dataset.role;renderLib()});
+  $("tabs").addEventListener("click",function(ev){var b=ev.target.closest("button");if(!b)return;UI.view=b.dataset.view;$("main").dataset.view=UI.view;Array.prototype.forEach.call($("tabs").children,function(x){x.setAttribute("aria-pressed",String(x===b))})});
+  $("lib").addEventListener("click",function(ev){
+    var a=ev.target.closest("[data-add]"),s=ev.target.closest("[data-sheet]");
+    if(a){var u=I.unit[a.dataset.add],L=list();L.units.push({id:L.n++,key:u.key,models:sizes(u)[0],enh:null,war:false,att:null});renderArmy();save();
+      a.textContent="\u2713";setTimeout(function(){a.textContent="+"},500)}
+    else if(s)sheet(s.dataset.sheet);
+    else{var sc=ev.target.closest("[data-sec]");if(sc){var lt=$("lib").scrollTop;UI.col[sc.dataset.sec]=!UI.col[sc.dataset.sec];renderLib();$("lib").scrollTop=lt}}});
+  $("army").addEventListener("click",function(ev){
+    var t=ev.target.closest("button");if(!t)return;var L=list();
+    if(t.dataset.sheet)return sheet(t.dataset.sheet);
+    if(t.dataset.rm){var id=+t.dataset.rm;L.units=L.units.filter(function(e){return e.id!==id});L.units.forEach(function(e){if(e.att===id)e.att=null});renderAll()}
+    if(t.dataset.dup){var e=findE(t.dataset.dup);L.units.push({id:L.n++,key:e.key,models:e.models,enh:null,war:false,att:null,pick:JSON.parse(JSON.stringify(e.pick||{}))});renderAll()}
+    if(t.dataset.wgt){var g=findE(t.dataset.wgt);g.open=!g.open;g.msg="";renderAll()}
+    if(t.dataset.wgp){var p=t.dataset.wgp.split("|");wgStep(findE(p[0]),p[1],1)}
+    if(t.dataset.wgm){var q=t.dataset.wgm.split("|");wgStep(findE(q[0]),q[1],-1)}});
+  $("army").addEventListener("change",function(ev){var t=ev.target,e;
+    if(t.dataset.models){e=findE(t.dataset.models);e.models=+t.value;e.msg=""}
+    else if(t.dataset.enh){e=findE(t.dataset.enh);e.enh=t.value||null}
+    else if(t.dataset.att){e=findE(t.dataset.att);e.att=t.value?+t.value:null}
+    else if(t.dataset.war){list().units.forEach(function(x){x.war=false});findE(t.dataset.war).war=true}
+    renderAll()});
+  on("clrBtn","click",function(){var L=list();L.units=[];renderAll()});
+  on("expBtn","click",function(){var p=$("exp");p.hidden=!p.hidden;if(!p.hidden)$("expTxt").value=exportText()});
+  on("copyBtn","click",function(){var ta=$("expTxt"),m=$("copyMsg");ta.value=exportText();
+    function done(msg){m.textContent=msg;m.hidden=false;setTimeout(function(){m.hidden=true},2000)}
+    function fb(){ta.focus();ta.select();done("Press Ctrl+C to copy")}
+    try{navigator.clipboard.writeText(ta.value).then(function(){done("Copied")},fb)}catch(e){fb()}});
+  $("ov").addEventListener("click",function(ev){if(ev.target===this||ev.target.closest("[data-close]"))this.hidden=true});
+  document.addEventListener("keydown",function(ev){if(ev.key==="Escape")$("ov").hidden=true});
+}
+
+/* ---------- boot ---------- */
+load();
+var SRC="built-in",CFGK="muster-roll-cfg";
+function jx(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
+function idb(mode,fn){return new Promise(function(res){
+  if(typeof indexedDB==="undefined")return res(null);
+  var q;try{q=indexedDB.open("muster-data",1)}catch(e){return res(null)}
+  q.onupgradeneeded=function(){q.result.createObjectStore("kv")};
+  q.onerror=function(){res(null)};
+  q.onsuccess=function(){try{var tx=q.result.transaction("kv",mode),r=fn(tx.objectStore("kv"));
+    tx.oncomplete=function(){res(r&&r.result!==undefined?r.result:null)};tx.onerror=function(){res(null)}}catch(e){res(null)}}})}
+function idbGet(){return idb("readonly",function(s){return s.get("data")})}
+function idbPut(v){return idb("readwrite",function(s){return s.put(v,"data")})}
+function idbDel(){return idb("readwrite",function(s){return s.delete("data")})}
+function cfgGet(){try{return JSON.parse(localStorage.getItem(CFGK))||{}}catch(e){return{}}}
+function cfgSet(o){try{localStorage.setItem(CFGK,JSON.stringify(o))}catch(e){}}
+function updSay(t,bad){var m=$("updMsg");m.textContent=t;m.hidden=false;m.style.color=bad?"var(--bad)":"";m.style.whiteSpace="normal"}
+function rawBase(){var r=$("repoIn").value.trim().replace(/^https?:\/\/github\.com\//,"").replace(/\.git$/,"").replace(/\/$/,"");
+  if(!/^[\w.-]+\/[\w.-]+$/.test(r)){updSay("Enter your repository as owner/name, for example yourname/muster-roll.",true);return null}
+  var c=cfgGet();c.repo=r;cfgSet(c);return"https://raw.githubusercontent.com/"+r+"/"+(c.branch||"main")+"/www/"}
+var PENDING=null;
+function bindUpdates(ac){
+  var c=cfgGet();$("repoIn").value=c.repo||ac.repo||"";
+  $("dataSrc").textContent=" \u00b7 source: "+SRC;
+  $("updReset").hidden=SRC!=="downloaded";
+  on("updCheck","click",function(){var b=rawBase();if(!b)return;$("updApply").hidden=true;PENDING=null;updSay("Checking...");
+    fetch(b+"data-version.json?t="+Date.now(),{cache:"no-store"}).then(jx).then(function(v){
+      if(!v||!v.built)throw new Error("version file not understood");
+      if(String(v.built)>String(D.meta.built)){PENDING={base:b,v:v};updSay("Update available: "+v.pkg+", dataslate "+v.dataslate+".");$("updApply").hidden=false}
+      else updSay("Up to date. Latest published data is "+v.pkg+", dataslate "+v.dataslate+".")
+    }).catch(function(e){updSay("Could not check ("+(e&&e.message)+"). Check the repository name, that it is public, and that you are online.",true)})});
+  on("updApply","click",function(){if(!PENDING)return;var b=PENDING.base;updSay("Downloading about 5 MB...");
+    Promise.all([fetch(b+"data.json?t="+Date.now(),{cache:"no-store"}).then(jx),fetch(b+"loadouts.json?t="+Date.now(),{cache:"no-store"}).then(jx)]).then(function(rs){
+      var d=rs[0];if(!d||!Array.isArray(d.units)||!d.units.length||!d.meta||!d.fam||!d.dets)throw new Error("data file looks wrong");
+      return idbPut({d:d,lo:rs[1]}).then(function(){updSay("Updated. Reloading...");setTimeout(function(){location.reload()},400)})
+    }).catch(function(e){updSay("Download failed ("+(e&&e.message)+"). Nothing was changed.",true)})});
+  on("updReset","click",function(){idbDel().then(function(){location.reload()})});
+  try{var A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
+    if(A&&A.addListener)A.addListener("backButton",function(){var ov=$("ov");if(ov&&!ov.hidden){ov.hidden=true;return}A.exitApp()})}catch(x){}
+}
+Promise.all([
+  Promise.all([fetch("data.json").then(jx),fetch("loadouts.json").then(jx).catch(function(){return{}})]),
+  idbGet().catch(function(){return null}),
+  fetch("app-config.json").then(jx).catch(function(){return{}})
+]).then(function(xs){
+  var bun=xs[0],st=xs[1],ac=xs[2]||{},d=bun[0],lo=bun[1];
+  if(st&&st.d&&st.d.meta&&Array.isArray(st.d.units)&&String(st.d.meta.built)>String(d.meta.built)){d=st.d;lo=st.lo||{};SRC="downloaded"}
+  LO=lo;D=d;index();
+  $("verChip").textContent=D.meta.edition+" edition \u00b7 dataslate "+D.meta.dataslate;
+  $("footVer").textContent=D.meta.edition+" edition, dataslate "+D.meta.dataslate+" ("+D.meta.pkg+")";
+  var bd="";try{bd=D.meta.built?new Date(D.meta.built).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):""}catch(x){}
+  $("dataLine").textContent=D.meta.pkg+" \u00b7 "+D.meta.edition+" edition \u00b7 dataslate "+D.meta.dataslate+(bd?" \u00b7 built "+bd:"")+" \u00b7 "+D.units.length+" units, "+D.dets.length+" detachments";
+  bindUpdates(ac);
+  if(!S.fac||!I.fac[S.fac]||!D.fam[S.fac])S.fac=D.fam["space-wolves"]?"space-wolves":Object.keys(D.fam)[0];
+  Object.keys(S.lists).forEach(function(f){if(!D.fam[f]){delete S.lists[f];return}
+    var L=S.lists[f];L.dets=(L.dets||[]).filter(function(id){return I.det[id]});if(L.disp&&!I.disp[L.disp])L.disp="";
+    L.units=(L.units||[]).filter(function(e){return I.unit[e.key]});
+    L.units.forEach(function(e){var sz=sizes(I.unit[e.key]);if(sz.length&&sz.indexOf(e.models)<0)e.models=sz[0];
+      if(e.enh&&!I.enh[e.enh])e.enh=null;if(e.att!=null&&!L.units.some(function(x){return x.id===e.att}))e.att=null;e.msg=""})});
+  bind();renderAll();
+}).catch(function(e){$("lib").innerHTML='<div class="empty">Could not load the dataset ('+esc(e&&e.message)+').</div>'});
+})();
+</script>
+</body></html>

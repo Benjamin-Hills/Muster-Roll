@@ -1,0 +1,6 @@
+{
+  "appId": "com.musterroll.app",
+  "appName": "Muster roll",
+  "webDir": "www",
+  "android": { "backgroundColor": "#0e1319" }
+}
