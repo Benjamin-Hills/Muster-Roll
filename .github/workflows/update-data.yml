@@ -1,9 +1,10 @@
+
 name: Update unit data
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: "17 5 * * *"   # every day at 05:17 UTC
+    - cron: "17 5 * * *"
 
 permissions:
   contents: write
@@ -19,7 +20,7 @@ jobs:
           node-version: 24
 
       - name: Rebuild data from the latest 40kdc-data release
-     run: bash tools/update-data.sh latest
+        run: bash tools/update-data.sh latest
 
       - name: Commit if anything changed
         run: |
