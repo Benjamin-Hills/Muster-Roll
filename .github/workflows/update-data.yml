@@ -1,0 +1,34 @@
+name: Update unit data
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * *"   # every day at 05:17 UTC
+
+permissions:
+  contents: write
+
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Rebuild data from the latest 40kdc-data release
+        run: tools/update-data.sh latest
+
+      - name: Commit if anything changed
+        run: |
+          if git diff --quiet -- www; then
+            echo "Data already up to date."
+          else
+            git config user.name "muster-roll-bot"
+            git config user.email "muster-roll-bot@users.noreply.github.com"
+            git add www
+            git commit -m "Data update: $(node -p 'require("./www/data-version.json").pkg')"
+            git push
+          fi
