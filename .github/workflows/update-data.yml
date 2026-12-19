@@ -19,7 +19,7 @@ jobs:
           node-version: 24
 
       - name: Rebuild data from the latest 40kdc-data release
-        run: tools/update-data.sh latest
+     run: bash tools/update-data.sh latest
 
       - name: Commit if anything changed
         run: |
