@@ -50,7 +50,7 @@ The repository also checks for new 40kdc-data releases every day by itself (**Up
 
 ## Updating the app itself
 
-Only needed when screens or rules change. Upload the new files over the old ones (step 2). The web app redeploys by itself and a new Android release appears. Install the new `muster-roll.apk` over the old one.
+Only needed when screens or rules change. Upload the new files over the old ones (step 2). The web app redeploys by itself and a new Android release appears. Install the new `the-spoon-rack.apk` over the old one.
 Every build is signed with your key, so it installs as an update and keeps the lists. The Android app checks GitHub Releases when it opens. If a newer build is available, it offers a **Download update** prompt. This opens the official release download in the browser; Android still asks the user to approve installation. You can also check manually under **Game data updates > App updates**.
 
 ## Security notes
