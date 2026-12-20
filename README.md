@@ -30,7 +30,7 @@ If you ever need a new key, make one, replace the four secrets, and everyone uni
 When it finishes (about a minute) your web app is at `https://YOUR-NAME.github.io/muster-roll/`.
 
 **6. Build the Android app.** Actions tab > **Build Android app** > **Run workflow**. It takes 6 to 10 minutes. A green tick means it worked.
-Then on the phone open the repository in the browser > **Releases** > newest > tap `muster-roll.apk`. Allow installs from your browser if asked, then **Install**. If Play Protect warns about an unknown developer choose **Install anyway**: it is not from the Play Store.
+Then on the phone open the repository in the browser > **Releases** > newest > tap `the-spoon-rack.apk`. Allow installs from your browser if asked, then **Install**. If Play Protect warns about an unknown developer choose **Install anyway**: it is not from the Play Store.
 
 ## Using it on iPhone
 
@@ -51,7 +51,7 @@ The repository also checks for new 40kdc-data releases every day by itself (**Up
 ## Updating the app itself
 
 Only needed when screens or rules change. Upload the new files over the old ones (step 2). The web app redeploys by itself and a new Android release appears. Install the new `muster-roll.apk` over the old one.
-Every build is signed with your key, so it installs as an update and keeps the lists.
+Every build is signed with your key, so it installs as an update and keeps the lists. The Android app checks GitHub Releases when it opens. If a newer build is available, it offers a **Download update** prompt. This opens the official release download in the browser; Android still asks the user to approve installation. You can also check manually under **Game data updates > App updates**.
 
 ## Security notes
 
