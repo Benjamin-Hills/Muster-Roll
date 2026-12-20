@@ -1220,7 +1220,8 @@ function cleanList(c){
   if(!Array.isArray(L.units)||!Array.isArray(L.dets))return null;
   L.dets=L.dets.filter(function(id){return typeof id==="string"&&!!I.det[id]});
   if(L.disp&&!I.disp[L.disp])L.disp="";
-  L.units=L.units.filter(function(e){return e&&typeof e.key==="string"&&!!I.unit[e.key]});
+  var seenIds={};
+  L.units=L.units.filter(function(e){if(!e||typeof e.key!=="string"||!I.unit[e.key]||!Number.isInteger(e.id)||e.id<1||seenIds[e.id])return false;seenIds[e.id]=true;return true});
   if(!LIM[L.size])L.size="strike-force";
   L.units.forEach(function(e){
     var u=I.unit[e.key],sz=sizes(u);
@@ -1229,7 +1230,8 @@ function cleanList(c){
     if(e.att!=null&&!L.units.some(function(x){return x.id===e.att}))e.att=null;
     e.msg="";
   });
-  L.n=Number.isInteger(L.n)&&L.n>0?L.n:(L.units.reduce(function(m,e){return Math.max(m,Number(e.id)||0)},0)+1);
+  var nextId=L.units.reduce(function(m,e){return Math.max(m,e.id||0)},0)+1;
+  L.n=Math.max(Number.isInteger(L.n)&&L.n>0?L.n:1,nextId);
   return{name:c.name.slice(0,60)||"Imported list",fac:c.fac,L:L};
 }
 function importText(t){
@@ -1271,7 +1273,7 @@ function dlgShare(id){
 }
 function reportUrl(){
   var m=D&&D.meta||{};
-  var body="What happened:\\n\\nWhat I expected:\\n\\nPhone and browser:\\n\\n---\\nData: "+(m.pkg||"?")+" ("+(m.edition||"?")+", dataslate "+(m.dataslate||"?")+")\\nApp: The Spoon Rack";
+  var body="What happened:\n\nWhat I expected:\n\nPhone and browser:\n\n---\nData: "+(m.pkg||"?")+" ("+(m.edition||"?")+", dataslate "+(m.dataslate||"?")+")\\nApp: The Spoon Rack";
   return"https://github.com/"+REPO+"/issues/new?title="+encodeURIComponent("Problem: The Spoon Rack")+"&body="+encodeURIComponent(body);
 }
 function setReportLinks(){var u=reportUrl(),a=$("reportLink"),b=$("reportLink2");if(a)a.href=u;if(b)b.href=u}
