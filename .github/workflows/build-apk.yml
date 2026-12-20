@@ -51,16 +51,16 @@ jobs:
         run: ./gradlew assembleRelease --no-daemon
 
       - name: Name the file
-        run: cp android/app/build/outputs/apk/release/app-release.apk muster-roll.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk the-spoon-rack.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: muster-roll-apk
-          path: muster-roll.apk
+          name: the-spoon-rack-apk
+          path: the-spoon-rack.apk
 
       - name: Publish as a release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.run_number }}
           name: The Spoon Rack build ${{ github.run_number }}
-          files: muster-roll.apk
+          files: the-spoon-rack.apk
