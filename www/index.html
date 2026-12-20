@@ -265,8 +265,10 @@ button.gchip{color:inherit}
 .btabs button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .setup{padding:0;gap:0;margin-top:10px;grid-template-columns:minmax(0,1fr);min-width:0}
 /* fit any phone: nothing may be wider than the screen */
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow-x:hidden}
-body{overflow-x:hidden;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overflow-x:clip;min-width:0;padding-top:env(safe-area-inset-top,0px)}
+/* edge-to-edge phones: keep content clear of the status bar, and keep the bar behind it solid */
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:35;pointer-events:none}
 .page,#pBuild,.wrap{min-width:0;max-width:100%}
 .page>*,.panel,.setup *{min-width:0}
 .setup>button.stg small{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
