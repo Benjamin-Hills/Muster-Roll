@@ -7,19 +7,22 @@ const run = Number(process.env.GITHUB_RUN_NUMBER || 1);
 const rd = (f) => fs.readFileSync(path.join(A, f), "utf8");
 const wr = (f, s) => fs.writeFileSync(path.join(A, f), s);
 
-// 1. versioning and signing with the fixed key in signing/ (so each new APK installs over the last one)
+// 1. versioning and signing. The key lives in GitHub Secrets (never in the repository) and is written to a temp file by the workflow.
+const ks = process.env.SPOON_KEYSTORE_FILE, spw = process.env.SPOON_STORE_PASSWORD, al = process.env.SPOON_KEY_ALIAS, kp = process.env.SPOON_KEY_PASSWORD;
+if (!ks || !fs.existsSync(ks) || !spw || !al || !kp) { console.error("Signing secrets are missing. Add SPOON_KEYSTORE_B64, SPOON_STORE_PASSWORD, SPOON_KEY_ALIAS and SPOON_KEY_PASSWORD under Settings > Secrets and variables > Actions. See the README."); process.exit(1); }
+const q = (x) => JSON.stringify(x).replace(/\$/g, "\\$");
 let g = rd("app/build.gradle");
 g = g.replace(/versionCode \d+/, `versionCode ${run}`).replace(/versionName "[^"]*"/, `versionName "1.0.${run}"`);
 if (!g.includes("signingConfigs")) {
   g = g.replace("    buildTypes {", `    signingConfigs {
-        muster {
-            storeFile file("${path.join(root, "signing", "muster.keystore").replace(/\\/g, "/")}")
-            storePassword "musterroll"
-            keyAlias "muster"
-            keyPassword "musterroll"
+        spoon {
+            storeFile file(${q(ks.replace(/\\/g, "/"))})
+            storePassword ${q(spw)}
+            keyAlias ${q(al)}
+            keyPassword ${q(kp)}
         }
     }
-    buildTypes {`).replace("        release {", "        release {\n            signingConfig signingConfigs.muster");
+    buildTypes {`).replace("        release {", "        release {\n            signingConfig signingConfigs.spoon");
 }
 wr("app/build.gradle", g);
 
@@ -35,5 +38,5 @@ fs.rmSync(path.join(res, "drawable-v24"), { recursive: true, force: true });
 
 // 3. splash: plain dark colour instead of the Capacitor logo
 const sp = path.join(res, "values/styles.xml");
-fs.writeFileSync(sp, fs.readFileSync(sp, "utf8").replace("@drawable/splash", "#0e1319"));
+fs.writeFileSync(sp, fs.readFileSync(sp, "utf8").replace("@drawable/splash", "#14110d"));
 console.log("android project patched: versionCode", run);

@@ -16,7 +16,7 @@ setTimeout(() => {
   let n = 0;
   try {
     for (const f of Object.keys(D.fam)) {
-      els.fac.value = f; els.fac.l.change.call(els.fac);
+      MusterTest.create("smoke", f);
       D.dets.filter(d => d.f === f).forEach(d => els.dets.l.change({ target: { dataset: { det: d.id } } }));
       D.fam[f].units.slice(0, 4).forEach(k => { add(k); n++; });
       D.fam[f].allies.forEach(a => { els.src.value = a.id; els.src.l.change.call(els.src); });

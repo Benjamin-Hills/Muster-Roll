@@ -1,64 +1,77 @@
-# The Spoon Rack for Android
+# The Spoon Rack
 
-A Warhammer 40,000 list builder (11th edition data from 40kdc-data), packaged as an Android app.
-GitHub builds the app for you in the cloud, so you do not need Android Studio or any developer tools.
-All steps below are done in a web browser.
+Muster your army. Avoid the spoon. A Warhammer 40,000 list builder for the Wooden Spoon Warriors (11th edition data from 40kdc-data).
+One repository gives you two ways to use it from the same `www/` folder:
 
-## One-time setup (about 15 minutes)
+- **Android app** (an APK built by GitHub Actions)
+- **Web app for iPhone and everything else** (GitHub Pages, installed to the Home Screen)
 
-**1. Make a repository.**
-Sign in at github.com, press **+** then **New repository**. Name it `muster-roll`, choose **Public**, and press **Create repository**.
-It must be public: the app downloads data updates from it, and public repositories get free builds.
+Everything below is done in a web browser. You do not need Android Studio, Xcode or any developer tools.
 
-**2. Upload these files.**
-Unzip this folder on a computer. On your new repository page press **uploading an existing file** (or **Add file > Upload files**).
-Drag in everything from inside the unzipped folder, including the `.github` folder, then press **Commit changes**.
+## One-time setup (about 25 minutes)
+
+**1. Make a repository.** Sign in at github.com, press **+** then **New repository**. Name it `muster-roll`, choose **Public**, press **Create repository**.
+It must be public: the app downloads data updates from it, and public repositories get free builds and free web hosting.
+Turn on two-factor sign-in for your GitHub account (Settings > Password and authentication). Your account is the only thing that can change the app.
+
+**2. Upload these files.** Unzip this folder on a computer. On the new repository page press **uploading an existing file** (or **Add file > Upload files**).
+Drag in everything from inside the folder, including the `.github` folder, then **Commit changes**.
 - Mac hides folders that start with a dot. In Finder press `Cmd + Shift + .` to show them.
-- If the `.github` folder did not upload, use **Add file > Create new file**, type `.github/workflows/build-apk.yml` as the name, and paste in the contents of `workflows-copy/build-apk.yml`. Do the same for `update-data.yml`.
+- If `.github` did not upload, use **Add file > Create new file**, type `.github/workflows/build-apk.yml` as the name and paste in `workflows-copy/build-apk.yml`. Repeat for `pages.yml` and `update-data.yml`.
 
-**3. Let the workflows publish.**
-Go to **Settings > Actions > General**, scroll to **Workflow permissions**, choose **Read and write permissions**, and press **Save**.
+**3. Let the workflows run.** Settings > Actions > General > Workflow permissions: choose **Read and write permissions**, **Save**.
 
-**4. Build the app.**
-Open the **Actions** tab. If GitHub asks, press the green button to enable workflows.
-Pick **Build Android app** on the left, press **Run workflow**, then **Run workflow** again.
-It takes about 6 to 10 minutes. A green tick means it worked.
+**4. Add the signing key as secrets (Android only).** The Android app must be signed with a private key that is never put in the repository.
+You are given `GITHUB-SECRETS.txt` and `spoon-rack-release.keystore` separately. In the repository go to Settings > Secrets and variables > Actions > **New repository secret** and add the four items in that text file, with exactly those names.
+Keep the key file and passwords in your password manager and **do not upload them to the repository**. If you lose them you cannot ship an update that installs over the old app.
+If you ever need a new key, make one, replace the four secrets, and everyone uninstalls and reinstalls once (export lists first).
 
-**5. Install it on your phone.**
-On your phone, open your repository in the browser, tap **Releases** (right-hand side, or under the code list), open the newest one, and tap `the-spoon-rack.apk` to download it.
-Open the downloaded file. Android asks you to allow installs from your browser: allow it, then press **Install**.
-If Play Protect warns about an unknown developer, choose **Install anyway**. That is expected, because the app is not from the Play Store.
+**5. Turn on the web app.** Settings > Pages > **Source: GitHub Actions**. Then open the Actions tab, pick **Publish web app**, press **Run workflow**.
+When it finishes (about a minute) your web app is at `https://YOUR-NAME.github.io/muster-roll/`.
+
+**6. Build the Android app.** Actions tab > **Build Android app** > **Run workflow**. It takes 6 to 10 minutes. A green tick means it worked.
+Then on the phone open the repository in the browser > **Releases** > newest > tap `muster-roll.apk`. Allow installs from your browser if asked, then **Install**. If Play Protect warns about an unknown developer choose **Install anyway**: it is not from the Play Store.
+
+## Using it on iPhone
+
+Open the web app link in **Safari**, tap the **Share** button, then **Add to Home Screen**. It opens full screen with the Spoon Rack icon and works offline once it has loaded.
+Add it to the Home Screen rather than just bookmarking it. iPhone can clear the saved data of ordinary Safari tabs after about a week without use, and Home Screen apps are safer.
+Android users can do the same from Chrome (menu > Install app) if they prefer the web version.
+
+## Backups and sharing lists
+
+Lists are saved on the device only. In the menu choose **Backup and sharing** to save or copy a backup of every list, or to restore from a file or text.
+On the front page each list has a **Share** button that makes a link or a file a teammate can open to add the list to theirs.
 
 ## Updating the unit data
 
-Open the app, scroll to the bottom, open **Data version and updates**.
-Your repository name is already filled in. Press **Check for updates**, then **Download update** if one is offered. The app reloads with the new data and your saved lists stay.
-
-The repository checks for a new 40kdc-data release every day by itself (**Update unit data** in the Actions tab) and stores fresh files for the app to download.
-You can also press **Run workflow** on it yourself to check right now.
-If GitHub ever pauses the schedule after a quiet spell, open the Actions tab and press **Enable**.
-
-**Use built-in data** (same panel) throws away a downloaded update and goes back to the data inside the installed app.
-When you install a newer build of the app, whichever data is newer wins, so you never go backwards.
+In the app menu choose **Game data updates**, press **Check for updates**, then **Download update** if one is offered. Your lists stay.
+The repository also checks for new 40kdc-data releases every day by itself (**Update unit data** in the Actions tab) and republishes the web app.
 
 ## Updating the app itself
 
-Only needed when the app's screens or rules change, not for data. Upload the new files over the old ones (same steps as above, step 2).
-The build runs on its own, and a new release appears. Install the new `the-spoon-rack.apk` over the old one.
-Every build is signed with the same key from the `signing` folder, so it installs as an update and keeps your lists.
-That key is public in the repository. That is fine for an app you install yourself, but do not publish this app on a store with it.
+Only needed when screens or rules change. Upload the new files over the old ones (step 2). The web app redeploys by itself and a new Android release appears. Install the new `muster-roll.apk` over the old one.
+Every build is signed with your key, so it installs as an update and keeps the lists.
 
-## If the build fails
+## Security notes
+
+- Nobody can change your app without your GitHub login. Use two-factor sign-in, and never merge a pull request you do not understand.
+- Never put passwords, tokens or the signing key in the repository. Its history is public and permanent.
+- Only install APKs from your own repository's Releases page.
+- Turn on branch protection for `main` if you like (Settings > Branches).
+
+## If a build fails
 
 Open the failed run in the Actions tab, click the red step, and copy the last 30 or so lines of the log. Send them to Claude.
+If **Build Android app** stops with "Signing secrets are missing", step 4 is not finished.
 
 ## What is in the folder
 
-- `www/` the app itself (`index.html`) and its data files
-- `tools/` the scripts the daily job uses to rebuild the data
-- `scripts/` patches applied to the generated Android project (signing, version, icon)
-- `.github/workflows/` the two cloud jobs
-- `resources/` launcher icons, `signing/` the fixed signing key
+- `www/` the app (`index.html`), its data (`data.json`, `loadouts.json`, `crunch.json`), the web app files (`manifest.webmanifest`, `sw.js`, `icons/`)
+- `tools/` scripts the daily job uses to rebuild the data and the damage engine
+- `scripts/` patches applied to the generated Android project
+- `.github/workflows/` the three cloud jobs (`build-apk`, `pages`, `update-data`); `workflows-copy/` is a spare copy for step 2
+- `resources/` launcher icons and the team logo (rebuild icons with `python3 tools/make-icons.py`)
+- `LICENSE` and `NOTICE.md` licence and credits
 
-Data: 40kdc-data, https://github.com/wn-mitch/40kdc-data (enrichment data under CC BY 4.0). The app shows the required "Powered by 40kdc-data" credit.
-This is an unofficial fan tool, not affiliated with Games Workshop.
+Unofficial fan tool, not affiliated with Games Workshop. Credits are on the About page and in `NOTICE.md`. The app shows the required "Powered by 40kdc-data" credit.
