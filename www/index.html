@@ -438,6 +438,11 @@ select,input[type=search],.entry .ctl select,.dsec .ctl label select{min-height:
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn" id="updCheck">Check for updates</button><button class="btn alt" id="updApply" hidden>Download update</button><button class="btn alt" id="updReset" hidden>Use built-in data</button></div>
       <div><span class="chip" id="updMsg" hidden></span></div>
     </section>
+    <section class="card" id="appUpdateCard" aria-label="App updates">
+      <h2>App updates</h2>
+      <p>Check GitHub for a newer version of The Spoon Rack. Your saved army lists stay on this device.</p>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn alt" id="appUpdCheck">Check for app updates</button><span class="chip" id="appUpdMsg" hidden></span></div>
+    </section>
     <div style="margin-top:14px"><span class="chip" id="verChip">loading data</span></div>
     <div style="margin-top:14px"><button class="btn" id="dataHome">Back to my lists</button></div>
   </section>
@@ -1446,7 +1451,7 @@ function bind(){
     function done(msg){m.textContent=msg;m.hidden=false;setTimeout(function(){m.hidden=true},2000)}
     function fb(){ta.focus();ta.select();done("Press Ctrl+C to copy")}
     try{navigator.clipboard.writeText(ta.value).then(function(){done("Copied")},fb)}catch(e){fb()}});
-  $("ov").addEventListener("click",function(ev){var a=ev.target.closest("[data-act]");if(a){dlgAct(a);return}if(ev.target===this||ev.target.closest("[data-close]"))this.hidden=true});
+  $("ov").addEventListener("click",function(ev){var u=ev.target.closest("[data-app-update]");if(u){ev.preventDefault();closeDlg();var B=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Browser;if(B&&B.open&&APP_UPDATE_URL){B.open({url:APP_UPDATE_URL}).catch(function(e){appUpdSay("Could not open the download ("+(e&&e.message)+").",true)})}else appUpdSay("The update browser is unavailable. Please open the latest release in your browser.",true);return}var a=ev.target.closest("[data-act]");if(a){dlgAct(a);return}if(ev.target===this||ev.target.closest("[data-close]"))this.hidden=true});
   $("ov").addEventListener("keydown",function(ev){if(ev.key==="Enter"&&ev.target.id==="dName"){var b=this.querySelector("[data-act]");if(b)dlgAct(b)}});
   document.addEventListener("keydown",function(ev){if(ev.key==="Escape"){$("ov").hidden=true;menuOpen(false)}});
 }
@@ -1471,6 +1476,27 @@ function updSay(t,bad){var m=$("updMsg");m.textContent=t;m.hidden=false;m.style.
 var DEFAULT_REPO="Benjamin-Hills/muster-roll",REPO=DEFAULT_REPO;
 function rawBase(){return"https://raw.githubusercontent.com/"+REPO+"/main/www/"}
 var PENDING=null;
+function appUpdSay(t,bad){var m=$("appUpdMsg");if(!m)return;m.textContent=t||"";m.hidden=!t;m.style.color=bad?"var(--bad)":"";m.style.whiteSpace="normal"}
+var APP_UPDATE_URL=null;
+function checkAppUpdate(manual){
+  var C=window.Capacitor,P=C&&C.Plugins,A=P&&P.App;
+  if(!C||!C.getPlatform||C.getPlatform()!=="android"||!A||!A.getInfo){if(manual)appUpdSay("App updates are available in the Android app only.");return}
+  appUpdSay(manual?"Checking for app updates...":"");
+  Promise.all([
+    A.getInfo(),
+    fetch("https://api.github.com/repos/"+REPO+"/releases/latest",{headers:{"Accept":"application/vnd.github+json"},cache:"no-store"}).then(jx)
+  ]).then(function(xs){
+    var info=xs[0]||{},rel=xs[1]||{},installed=String(info.version||"").match(/(\\d+)\\s*$/),tag=String(rel.tag_name||"").match(/^apk-(\\d+)$/);
+    if(!installed||!tag)throw new Error("Could not read the installed or published app version");
+    var current=Number(installed[1]),latest=Number(tag[1]);
+    if(latest<=current){APP_UPDATE_URL=null;appUpdSay(manual?"You're already using the latest app version (build "+current+").":"");return}
+    var asset=(rel.assets||[]).filter(function(x){return x.name==="the-spoon-rack.apk"})[0];
+    if(!asset||!asset.browser_download_url)throw new Error("The latest release does not contain the Android APK");
+    APP_UPDATE_URL=asset.browser_download_url;
+    appUpdSay("Update available: build "+latest+" (you have build "+current+").");
+    dlg('<h2>App update available</h2><p>A newer version of The Spoon Rack is ready (build '+latest+'). Your saved army lists will remain on this device.</p><p>Choose Download update to open the official GitHub release in your browser. Android will ask you to approve the installation.</p><div class="dlgrow"><button class="btn alt" data-close>Later</button><button class="btn" data-app-update>Download update</button></div>');
+  }).catch(function(e){if(manual)appUpdSay("Could not check for app updates ("+(e&&e.message)+"). Try again when online.",true)});
+}
 function bindUpdates(ac){
   if(ac&&typeof ac.repo==="string"&&/^[\w.-]+\/[\w.-]+$/.test(ac.repo))REPO=ac.repo;
   $("dataSrc").textContent=" \u00b7 source: "+SRC;
@@ -1487,6 +1513,7 @@ function bindUpdates(ac){
       return idbPut({d:d,lo:rs[1]}).then(function(){updSay("Updated. Reloading...");setTimeout(function(){location.reload()},400)})
     }).catch(function(e){updSay("Download failed ("+(e&&e.message)+"). Nothing was changed.",true)})});
   on("updReset","click",function(){idbDel().then(function(){location.reload()})});
+  on("appUpdCheck","click",function(){checkAppUpdate(true)});
   try{var A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
     if(A&&A.addListener)A.addListener("backButton",function(){var ov=$("ov");if(ov&&!ov.hidden){ov.hidden=true;return}if(UI.enh!=null){closeEnh();return}if(UI.pick){closePicker();return}if(UI.det!=null){closeDetail();return}if(!$("menu").hidden){menuOpen(false);return}if(UI.page==="game"){go("build");return}if(UI.page!=="home"){go("home");return}A.exitApp()})}catch(x){}
 }
@@ -1503,6 +1530,7 @@ Promise.all([
   var bd="";try{bd=D.meta.built?new Date(D.meta.built).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):""}catch(x){}
   $("dataLine").textContent=D.meta.pkg+" \u00b7 "+D.meta.edition+" edition \u00b7 dataslate "+D.meta.dataslate+(bd?" \u00b7 built "+bd:"")+" \u00b7 "+D.units.length+" units, "+D.dets.length+" detachments";
   bindUpdates(ac);
+  checkAppUpdate(false);
   if(S.legacy){Object.keys(S.legacy).forEach(function(f){var L=S.legacy[f];if(D.fam[f]&&L&&((L.units||[]).length||(L.dets||[]).length))S.saved.push({id:S.n++,name:"My "+(I.fac[f]?I.fac[f].n:f)+" list",fac:f,L:L,ts:Date.now()-S.n})});delete S.legacy;save()}
   S.saved.forEach(function(c){if(!D.fam[c.fac])return;var L=c.L;S.cur=c.id;S.fac=c.fac;prefDets();
     L.dets=(L.dets||[]).filter(function(id){return I.det[id]});if(L.disp&&!I.disp[L.disp])L.disp="";
