@@ -1207,7 +1207,7 @@ function dlgRename(id){var c=S.saved.filter(function(x){return x.id===id})[0];if
 function dlgDelete(id){var c=S.saved.filter(function(x){return x.id===id})[0];if(!c)return;
   dlg('<h2>Delete list?</h2><p style="margin:0">"'+esc(c.name)+'" will be removed from this device. This cannot be undone.</p><div class="dlgrow"><button class="btn alt" data-close>Keep it</button><button class="btn" style="background:var(--bad);color:#fff" data-act="delete" data-id="'+id+'">Delete</button></div>')}
 /* ---------- backup, restore and share ---------- */
-function b64e(s){return btoa(unescape(encodeURIComponent(s))).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"")}
+function b64e(s){return btoa(unescape(encodeURIComponent(s))).split("+").join("-").split("/").join("_").replace(/=+$/,"")}
 function b64d(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return decodeURIComponent(escape(atob(s)))}
 function packLists(cs){return JSON.stringify({app:"spoon-rack",v:1,data:D&&D.meta?D.meta.pkg:"",lists:cs.map(function(c){return{name:c.name,fac:c.fac,L:c.L}})})}
 function cleanList(c){
@@ -1227,7 +1227,7 @@ function cleanList(c){
   return{name:c.name.slice(0,60)||"Imported list",fac:c.fac,L:L}
 }
 function importText(t){
-  t=String(t||"").trim();var m=/[#?&]list=([\\w-]+)/.exec(t);
+  t=String(t||"").trim();var m=/[#?&]list=([^&#]+)/.exec(t);
   try{if(m)t=b64d(m[1]);var o=JSON.parse(t)}catch(e){return{n:0,bad:0,err:"That does not look like a backup or share link."}}
   if(!o||o.app!=="spoon-rack"||!Array.isArray(o.lists))return{n:0,bad:0,err:"That is not a Spoon Rack backup."};
   var n=0,bad=0;o.lists.forEach(function(x){var c=cleanList(x);if(!c){bad++;return}
