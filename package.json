@@ -2,7 +2,7 @@
   "name": "muster-roll-android",
   "version": "1.0.0",
   "private": true,
-  "description": "Muster roll, a Warhammer 40,000 list builder, packaged as an Android app.",
+  "description": "The Spoon Rack, a Warhammer 40,000 list builder, packaged as an Android app.",
   "scripts": {
     "sync": "cap sync android"
   },

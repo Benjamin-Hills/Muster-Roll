@@ -1,4 +1,4 @@
-# Muster roll for Android
+# The Spoon Rack for Android
 
 A Warhammer 40,000 list builder (11th edition data from 40kdc-data), packaged as an Android app.
 GitHub builds the app for you in the cloud, so you do not need Android Studio or any developer tools.
@@ -25,7 +25,7 @@ Pick **Build Android app** on the left, press **Run workflow**, then **Run workf
 It takes about 6 to 10 minutes. A green tick means it worked.
 
 **5. Install it on your phone.**
-On your phone, open your repository in the browser, tap **Releases** (right-hand side, or under the code list), open the newest one, and tap `muster-roll.apk` to download it.
+On your phone, open your repository in the browser, tap **Releases** (right-hand side, or under the code list), open the newest one, and tap `the-spoon-rack.apk` to download it.
 Open the downloaded file. Android asks you to allow installs from your browser: allow it, then press **Install**.
 If Play Protect warns about an unknown developer, choose **Install anyway**. That is expected, because the app is not from the Play Store.
 
@@ -44,7 +44,7 @@ When you install a newer build of the app, whichever data is newer wins, so you 
 ## Updating the app itself
 
 Only needed when the app's screens or rules change, not for data. Upload the new files over the old ones (same steps as above, step 2).
-The build runs on its own, and a new release appears. Install the new `muster-roll.apk` over the old one.
+The build runs on its own, and a new release appears. Install the new `the-spoon-rack.apk` over the old one.
 Every build is signed with the same key from the `signing` folder, so it installs as an update and keeps your lists.
 That key is public in the repository. That is fine for an app you install yourself, but do not publish this app on a store with it.
 
