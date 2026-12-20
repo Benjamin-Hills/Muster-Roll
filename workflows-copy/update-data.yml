@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   data:
@@ -31,4 +32,6 @@ jobs:
             git add www
             git commit -m "Data update: $(node -p 'require("./www/data-version.json").pkg')"
             git push
+            # pushes made with the built-in token do not start other workflows, so ask the web app to redeploy
+            GH_TOKEN="${{ github.token }}" gh workflow run pages.yml || true
           fi

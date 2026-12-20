@@ -1,0 +1,16 @@
+{
+  "name": "The Spoon Rack",
+  "short_name": "Spoon Rack",
+  "description": "Muster your army. Avoid the spoon. A Warhammer 40,000 list builder for the Wooden Spoon Warriors.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14110d",
+  "theme_color": "#14110d",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

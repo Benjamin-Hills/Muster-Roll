@@ -2,5 +2,5 @@
   "appId": "com.musterroll.app",
   "appName": "The Spoon Rack",
   "webDir": "www",
-  "android": { "backgroundColor": "#0e1319" }
+  "android": { "backgroundColor": "#14110d" }
 }

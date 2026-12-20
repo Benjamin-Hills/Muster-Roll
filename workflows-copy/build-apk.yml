@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths-ignore: ["README.md"]
+    paths-ignore: ["README.md", "NOTICE.md", "LICENSE"]
 
 permissions:
   contents: write
@@ -27,7 +27,19 @@ jobs:
       - name: Point the app at this repository for data updates
         run: echo "{\"repo\":\"${GITHUB_REPOSITORY}\"}" > www/app-config.json
 
+      - name: Load the signing key from secrets
+        env:
+          KS_B64: ${{ secrets.SPOON_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS_B64" ]; then echo "::error::Signing secrets are missing. See the README, step 4."; exit 1; fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/spoon.keystore"
+          echo "SPOON_KEYSTORE_FILE=$RUNNER_TEMP/spoon.keystore" >> "$GITHUB_ENV"
+
       - name: Install and create the Android project
+        env:
+          SPOON_STORE_PASSWORD: ${{ secrets.SPOON_STORE_PASSWORD }}
+          SPOON_KEY_ALIAS: ${{ secrets.SPOON_KEY_ALIAS }}
+          SPOON_KEY_PASSWORD: ${{ secrets.SPOON_KEY_PASSWORD }}
         run: |
           npm install --no-audit --no-fund
           npx cap add android
@@ -39,16 +51,16 @@ jobs:
         run: ./gradlew assembleRelease --no-daemon
 
       - name: Name the file
-        run: cp android/app/build/outputs/apk/release/app-release.apk the-spoon-rack.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk muster-roll.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: the-spoon-rack-apk
-          path: the-spoon-rack.apk
+          name: muster-roll-apk
+          path: muster-roll.apk
 
       - name: Publish as a release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.run_number }}
           name: The Spoon Rack build ${{ github.run_number }}
-          files: the-spoon-rack.apk
+          files: muster-roll.apk
