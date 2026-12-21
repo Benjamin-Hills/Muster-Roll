@@ -14932,7 +14932,7 @@ function sfmInit(){var g=$("gOpp");g.innerHTML='<option value="">None</option>'+
           var gr=cache.groups.filter(function(x){return x.id===gid})[0];if(!gr)return;
           var existing=cache.buffs.filter(function(x){return x.id!==item.id&&chosen[x.id]&&([...(x.group?[x.group]:[]),...(x.groups||[])].indexOf(gid)>=0)});
           var max=gr.maxActivations||1;
-          if(existing.length>=max){if(max===1)existing.forEach(function(x){delete chosen[x.id]});else allowed=false}
+          if(existing.length>=max){if(max===1)existing.forEach(function(x){delete chosen[x.id];cache.buffs.forEach(function(y){if(y.requiresLever===x.id||y.requiresOption===x.id)delete chosen[y.id]})});else allowed=false}
         });
       }
       if(allowed){
