@@ -30,8 +30,8 @@ function runSmoke() {
 }
 function runSalvoSmoke() {
   try {
-    global.MusterTest.create("salvo smoke", "adepta-sororitas");
-    add("adepta-sororitas:canoness-with-jump-pack");
+    global.MusterTest.create("salvo smoke", "adeptus-astartes");
+    add("adeptus-astartes:captain-titus");
     const groupId = global.MusterTest.game();
     if (!groupId) throw new Error("Could not prepare a Spoon Feed Me test unit");
     global.MusterTest.sfm(groupId);
@@ -60,14 +60,22 @@ function runSalvoSmoke() {
       change({ sfou: "1" }, "adepta-sororitas:celestian-sacresants");
       if (!els.ov.innerHTML.includes('data-sfleader="1"')) throw new Error("Attached-leader picker did not render");
       if (!els.ov.innerHTML.includes("righteous-vengeance-hallowed-martyrs")) throw new Error("Detachment Stratagems did not render");
-      if (!els.ov.innerHTML.includes("divine-deliverance")) throw new Error("Selectable ability levers did not render");
+      if (!els.ov.innerHTML.includes("combat-doctrines-adeptus-astartes#assault-doctrine") || !els.ov.innerHTML.includes("press-the-attack-adeptus-astartes#assault-doctrine")) throw new Error("Selectable ability levers and dependent options did not render");
+      let dependent = /<input type="checkbox" data-sflever="([^"]*press-the-attack[^"]*)"([^>]*)>/.exec(els.ov.innerHTML);
+      if (!dependent || !dependent[2].includes("disabled")) throw new Error("Dependent ability was not gated by its doctrine choice");
+      const doctrine = /data-sflever="([^"]*combat-doctrines-adeptus-astartes#assault-doctrine[^"]*)"/.exec(els.ov.innerHTML);
+      if (!doctrine) throw new Error("Doctrine option control did not render");
+      change({ sflever: doctrine[1] }, "", true);
+      dependent = /<input type="checkbox" data-sflever="([^"]*press-the-attack[^"]*)"([^>]*)>/.exec(els.ov.innerHTML);
+      if (!dependent || dependent[2].includes("disabled")) throw new Error("Dependent ability did not unlock after selecting its doctrine");
+      change({ sflever: dependent[1] }, "", true);
       if (els.ov.innerHTML.includes('value="adepta-sororitas:canoness"')) change({ sfleader: "1" }, "adepta-sororitas:canoness");
       const strat = "righteous-vengeance-hallowed-martyrs-adepta-sororitas";
       if (els.ov.innerHTML.includes('data-sfstrat="o|' + strat + '"')) change({ sfstrat: "o|" + strat }, "", true);
       const lever = /data-sflever="([^"]*divine-deliverance[^"]*)"/.exec(els.ov.innerHTML);
       if (lever) change({ sflever: lever[1] }, "", true);
       if (!els.ov.innerHTML.includes("official 40KDC damage engine")) throw new Error("Spoon Feed Me result did not render");
-      console.log("SALVO CONTROLS SMOKE OK: detachment, Stratagem, leader and active ability selections");
+      console.log("SALVO CONTROLS SMOKE OK: detachment, Stratagem, leader, ability and dependent-option selections");
       process.exit(0);
     } catch (e) {
       console.log("SALVO SMOKE FAILED:", e.stack.split("\n").slice(0, 4).join(" | "));
