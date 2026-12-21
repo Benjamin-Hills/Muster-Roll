@@ -8,6 +8,43 @@ const eng = html.match(/<script id="muster-engine">\n([\s\S]*?)\n<\/script>/)[1]
 const ctx = { globalThis: {} }; ctx.globalThis = ctx; vm.createContext(ctx); vm.runInContext(eng, ctx);
 const { unitLoadout } = ctx.MusterLoadout;
 const fails = []; const note = (m) => { if (fails.length < 25) fails.push(m); };
+const crunchBlock = html.match(/<script id="muster-crunch">\n([\s\S]*?)\n<\/script>/);
+if (!crunchBlock) throw new Error("page has no <script id=\"muster-crunch\"> block");
+const crunchContext = {}; crunchContext.globalThis = crunchContext;
+vm.createContext(crunchContext); vm.runInContext(crunchBlock[1], crunchContext);
+if (!crunchContext.MusterCrunch || typeof crunchContext.MusterCrunch.crunch !== "function" || typeof crunchContext.MusterCrunch.createDataset !== "function") {
+  throw new Error("official 40KDC cruncher did not initialise");
+}
+const CR = JSON.parse(fs.readFileSync("crunch.json", "utf8"));
+if (!Array.isArray(CR.kw) || !CR.w || !CR.u || !CR.raw || Object.keys(CR.w).length === 0 || Object.keys(CR.u).length === 0) {
+  throw new Error("crunch.json is missing weapon, unit or keyword records");
+}
+const crunchDataset = crunchContext.MusterCrunch.createDataset(CR.raw);
+if (!crunchDataset.units.all.length || !crunchDataset.weapons.all.length || !crunchDataset.abilities.all.length) {
+  throw new Error("40KDC ability dataset did not initialise with units, weapons and abilities");
+}
+const sampleUnit = crunchDataset.units.all.find(u => u.weapons.length > 0);
+if (sampleUnit) {
+  const context = { phase: "shooting", attackerKeywords: sampleUnit.raw.keywords ?? [], attackerModelKeywords: sampleUnit.raw.keywords ?? [] };
+  crunchDataset.buffsFor({ unitId: sampleUnit.id, factionId: sampleUnit.raw.faction_id }, context);
+  crunchDataset.stackableBuffsFor({ unitId: sampleUnit.id, factionId: sampleUnit.raw.faction_id }, context);
+}
+const sampleWeapon = CR.raw.weapons.flatMap(w => w.profiles.map((p, i) => ({ weapon: w, profile: p, index: i })))
+  .find(x => x.profile.stats && x.profile.stats.A !== undefined && x.profile.stats.S !== undefined &&
+    (typeof x.profile.stats.BS === "number" || typeof x.profile.stats.WS === "number" ||
+      (x.profile.keywords ?? []).some(k => k.keyword_id === "torrent")));
+const sampleTarget = CR.raw.units.find(u => u.profiles?.[0] && typeof u.profiles[0].T === "number" &&
+  typeof u.profiles[0].Sv === "number" && typeof u.profiles[0].W === "number");
+if (!sampleWeapon || !sampleTarget) throw new Error("No suitable sample weapon/target for crunch smoke test");
+const phase = sampleWeapon.weapon.type === "melee" || sampleWeapon.profile.range === "Melee" ? "fight" : "shooting";
+const smokeOutput = crunchContext.MusterCrunch.crunch({
+  attacker: { weapon: sampleWeapon.weapon, profileIndex: sampleWeapon.index },
+  target: { unit: sampleTarget, profileIndex: 0, modelCount: 1 },
+  modelsFiring: 1, buffs: [], context: { phase },
+}, crunchDataset);
+if (!Array.isArray(smokeOutput.stages) || !smokeOutput.stages.some(stage => stage.name === "after-fnp")) {
+  throw new Error("40KDC cruncher did not return its expected damage stages");
+}
 const keys = new Set(D.units.map(u => u.key)); const wk = new Set(D.weapons.map(w => w.id));
 for (const [f, fam] of Object.entries(D.fam)) {
   fam.units.forEach(k => keys.has(k) || note(`family ${f}: missing unit ${k}`));
