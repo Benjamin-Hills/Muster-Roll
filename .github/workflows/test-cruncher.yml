@@ -1,0 +1,19 @@
+name: Test Spoon Feed Me cruncher integration
+
+on:
+  push:
+    branches: [feature/salvo-cruncher-integration]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Rebuild the 40KDC data and cruncher bundle
+        run: bash tools/update-data.sh latest
