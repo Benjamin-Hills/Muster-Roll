@@ -25,7 +25,7 @@ function runSmoke() {
       els.clrBtn.l.click();
     }
   } catch (e) { console.log("SMOKE FAILED:", e.stack.split("\n").slice(0, 4).join(" | ")); process.exit(1); }
-  console.log(\`SMOKE OK: \${Object.keys(D.fam).length} factions, \${n} units added\`);
+  console.log(`SMOKE OK: ${Object.keys(D.fam).length} factions, ${n} units added`);
   process.exit(0);
 }
 const add = k => els.lib.l.click({ target: { closest: s => s === "[data-add]" ? { dataset: { add: k }, set textContent(v) {} } : null } });
