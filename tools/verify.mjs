@@ -8,6 +8,17 @@ const eng = html.match(/<script id="muster-engine">\n([\s\S]*?)\n<\/script>/)[1]
 const ctx = { globalThis: {} }; ctx.globalThis = ctx; vm.createContext(ctx); vm.runInContext(eng, ctx);
 const { unitLoadout } = ctx.MusterLoadout;
 const fails = []; const note = (m) => { if (fails.length < 25) fails.push(m); };
+const crunchBlock = html.match(/<script id="muster-crunch">\\n([\\s\\S]*?)\\n<\\/script>/);
+if (!crunchBlock) throw new Error("page has no <script id=\"muster-crunch\"> block");
+const crunchContext = {}; crunchContext.globalThis = crunchContext;
+vm.createContext(crunchContext); vm.runInContext(crunchBlock[1], crunchContext);
+if (!crunchContext.MusterCrunch || typeof crunchContext.MusterCrunch.crunch !== "function" || typeof crunchContext.MusterCrunch.mkDataset !== "function") {
+  throw new Error("official 40KDC cruncher did not initialise");
+}
+const CR = JSON.parse(fs.readFileSync("crunch.json", "utf8"));
+if (!Array.isArray(CR.kw) || !CR.w || !CR.u || Object.keys(CR.w).length === 0 || Object.keys(CR.u).length === 0) {
+  throw new Error("crunch.json is missing weapon, unit or keyword records");
+}
 const keys = new Set(D.units.map(u => u.key)); const wk = new Set(D.weapons.map(w => w.id));
 for (const [f, fam] of Object.entries(D.fam)) {
   fam.units.forEach(k => keys.has(k) || note(`family ${f}: missing unit ${k}`));
