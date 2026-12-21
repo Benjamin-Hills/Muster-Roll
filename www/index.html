@@ -3,6 +3,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>The Spoon Rack</title>
 <meta name="description" content="A Warhammer 40,000 army list builder for the 11th edition dataset. Pick a faction, battle size and detachments, add units with model counts and points, assign enhancements and a Warlord, and see live legality checks. Also called a 40k list builder, army roster tool or points calculator.">
+<meta name="theme-color" content="#14110d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
@@ -1597,7 +1602,7 @@ function idbDel(){return idb("readwrite",function(s){return s.delete("data")})}
 function cfgGet(){try{return JSON.parse(localStorage.getItem(CFGK))||{}}catch(e){return{}}}
 function cfgSet(o){try{localStorage.setItem(CFGK,JSON.stringify(o))}catch(e){}}
 function updSay(t,bad){var m=$("updMsg");m.textContent=t;m.hidden=false;m.style.color=bad?"var(--bad)":"";m.style.whiteSpace="normal"}
-var DEFAULT_REPO="Wooden-Spoon-Warriors/muster-roll",REPO=DEFAULT_REPO;
+var DEFAULT_REPO="Wooden-Spoon-Warriors/The-Spoon-Rack",REPO=DEFAULT_REPO;
 function rawBase(){return"https://raw.githubusercontent.com/"+REPO+"/main/www/"}
 var PENDING=null;
 function appUpdSay(t,bad){var m=$("appUpdMsg");if(!m)return;m.textContent=t||"";m.hidden=!t;m.style.color=bad?"var(--bad)":"";m.style.whiteSpace="normal"}
@@ -1676,4 +1681,13 @@ Promise.all([
 })();
 </script>
 
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./sw.js").catch(function (error) {
+      console.warn("The Spoon Rack offline setup could not be registered:", error);
+    });
+  });
+}
+</script>
 </body></html>
