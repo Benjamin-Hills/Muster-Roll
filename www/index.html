@@ -14676,7 +14676,7 @@ function on(id,ev,fn){$(id).addEventListener(ev,fn)}
 function findE(id){return list().units.filter(function(e){return e.id===+id})[0]}
 var UNDO=null,UTM=null;
 /* ---- Spoon feed me: basic mathhammer, both directions ---- */
-var GRS={},SF={id:null,opp:null,ou:null,om:null,oe:null,op:0,mp:0,off:{},wg:false,det:{m:null,o:null},leader:{o:null},strat:{m:{},o:{}},levers:{},leverCache:{},myEntries:[],cn:{m:sfCn(),o:sfCn()}};
+var GRS={},SF={id:null,opp:null,ou:null,om:null,oe:null,op:0,mp:0,off:{},wg:false,det:{m:null,o:null},leader:{o:null},strat:{m:{},o:{}},cp:{m:null,o:0},cpListId:null,levers:{},leverCache:{},myEntries:[],cn:{m:sfCn(),o:sfCn()}};
 function dav(x){if(typeof x==="number")return x;var m=/^(\d*)D(\d+)(?:\+(\d+))?$/.exec(String(x||"").toUpperCase());return m?(+(m[1]||1))*(+m[2]+1)/2+(+(m[3]||0)):0}
 function dva(x){if(typeof x==="number")return x;var t=String(x==null?"":x).trim().toUpperCase();if(/^\d+$/.test(t))return +t;
   var m=/^(\d*)D(\d+)(?:\+(\d+))?$/.exec(t);if(!m)return 0;var d=+m[2];return (+(m[1]||1))*(d===6?3:d===3?2:(d+1)/2)+(+(m[3]||0))}
@@ -14707,7 +14707,16 @@ function sfDetId(side){
   }
   return SF.det.o||null;
 }
-function sfStratIds(side){return Object.keys(SF.strat[side]||{}).filter(function(id){return SF.strat[side][id]})}
+function sfStratIds(side){
+  var byId={};SFC.ds.stratagems.all.forEach(function(x){byId[x.id]=x});
+  var budget=Number(SF.cp[side])||0,total=0,out=[];
+  Object.keys(SF.strat[side]||{}).forEach(function(id){
+    if(!SF.strat[side][id])return;
+    var st=byId[id],cost=st?Number(st.cp_cost)||0:0;
+    if(total+cost<=budget){total+=cost;out.push(id)}
+  });
+  return out;
+}
 function sfAttached(side,key){
   if(side==="o"){
     if(!SF.leader.o)return[];
@@ -14789,7 +14798,11 @@ function sfStratControls(side){
   var valid=new Set(det&&det.stratagem_ids||[]);Object.keys(SF.strat[side]||{}).forEach(function(id){if(!valid.has(id))delete SF.strat[side][id]});
   if(!det||!(det.stratagem_ids||[]).length)return"";
   var byId={};SFC.ds.stratagems.all.forEach(function(x){byId[x.id]=x});
+  var budget=Number(SF.cp[side])||0,selectedCost=0;
+  Object.keys(SF.strat[side]||{}).forEach(function(id){if(SF.strat[side][id]&&byId[id])selectedCost+=Number(byId[id].cp_cost)||0});
   var h='<details class="sfab"><summary>'+ (side==="m"?"Your":"Opponent") +' stratagems — '+esc(det.name)+'</summary><div class="sfablist">';
+  h+='<label>Available CP <input type="number" min="0" max="20" step="1" data-sfcp="'+side+'" value="'+budget+'" style="width:72px"></label>';
+  h+='<p class="gsm">Selected cost: '+selectedCost+' CP / '+budget+' available.'+(selectedCost>budget?' Excess selections are ignored in the calculation.':'')+'</p>';
   det.stratagem_ids.forEach(function(id){
     var st=byId[id];if(!st)return;
     h+='<label><input type="checkbox" data-sfstrat="'+esc(side+"|"+id)+'"'+(SF.strat[side]&&SF.strat[side][id]?' checked':'')+'> '+esc(st.name)+' <span class="gsm">('+st.cp_cost+' CP · '+esc((st.phases||[]).join(", "))+')</span></label>';
@@ -14882,6 +14895,7 @@ function sfmRender(){var rs=GRS[SF.id];if(!rs)return;if(!SFC){dlg("<h2>Spoon fee
   SF.myEntries=rs;
   var myList=null;try{myList=list()}catch(x){}
   SF.det.m=myList&&myList.L&&myList.L.dets&&myList.L.dets.length?myList.L.dets[0]:null;
+  if(SF.cpListId!==SF.id){var gameState=G();SF.cp.m=Number(gameState&&gameState.cp)||0;SF.cpListId=SF.id}
   var h='<h2>Spoon feed me</h2><p class="gsm">'+esc(rs.map(function(r){return r.u.n}).join(" + "))+': '+sfStat(mg)+'</p>'+sfProfSel("sfmp","Your defending model",my.u,mp);
   h+='<p class="gsm">Your detachment: <b>'+esc(sfDetachmentName("m"))+'</b></p>';
   h+='<div class="field"><label for="sfArmy">Opponent army</label><select id="sfArmy" data-sfarmy="1"><option value="">Choose an army</option>'+facOptions(fac)+'</select></div>';
@@ -14921,6 +14935,7 @@ function sfmInit(){var g=$("gOpp");g.innerHTML='<option value="">None</option>'+
     else if(t.dataset.sfdet!==undefined){SF.det.o=t.value||null;SF.strat.o={};SF.levers={};SF.leverCache={};sfmRender()}
     else if(t.dataset.sfleader!==undefined){SF.leader.o=t.value||null;SF.levers={};SF.leverCache={};sfmRender()}
     else if(t.dataset.sfstrat!==undefined){var st=t.dataset.sfstrat.split("|");SF.strat[st[0]]=SF.strat[st[0]]||{};if(t.checked)SF.strat[st[0]][st[1]]=true;else delete SF.strat[st[0]][st[1]];sfmRender()}
+    else if(t.dataset.sfcp!==undefined){SF.cp[t.dataset.sfcp]=Math.max(0,Math.min(20,Number(t.value)||0));sfmRender()}
     else if(t.dataset.sflever!==undefined){var lv=t.dataset.sflever.split("|"),lk=sfLeverKey(lv[0],lv[1],lv[2]),cache=SF.leverCache[lk]||{buffs:[],groups:[]},chosen=SF.levers[lk]||(SF.levers[lk]={}),item=cache.buffs.filter(function(x){return x.id===lv[3]})[0],allowed=true;
       if(t.checked&&item){
         if(item.requiresLever&&!chosen[item.requiresLever])allowed=false;
