@@ -5,7 +5,7 @@ const html = fs.readFileSync(page, "utf8");
 const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 const D = JSON.parse(fs.readFileSync("data.json")), LOJ = JSON.parse(fs.readFileSync("loadouts.json"));
 const els = {};
-const mk = id => ({ id, innerHTML: "", style: {}, dataset: {}, children: [], l: {}, addEventListener(e, f) { this.l[e] = f; }, setAttribute() {}, value: "", hidden: true, scrollTop: 0 });
+const mk = id => ({ id, innerHTML: "", style: {}, dataset: {}, children: [], firstChild: { style: {} }, l: {}, addEventListener(e, f) { this.l[e] = f; }, setAttribute() {}, value: "", hidden: true, scrollTop: 0 });
 global.window = globalThis;
 global.window.addEventListener = () => {};
 global.location = { protocol: 'https:', origin: 'https://example.test', pathname: '/', search: '', hash: '', reload() {} };
