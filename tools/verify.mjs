@@ -12,12 +12,22 @@ const crunchBlock = html.match(/<script id="muster-crunch">\n([\s\S]*?)\n<\/scri
 if (!crunchBlock) throw new Error("page has no <script id=\"muster-crunch\"> block");
 const crunchContext = {}; crunchContext.globalThis = crunchContext;
 vm.createContext(crunchContext); vm.runInContext(crunchBlock[1], crunchContext);
-if (!crunchContext.MusterCrunch || typeof crunchContext.MusterCrunch.crunch !== "function" || typeof crunchContext.MusterCrunch.mkDataset !== "function") {
+if (!crunchContext.MusterCrunch || typeof crunchContext.MusterCrunch.crunch !== "function" || typeof crunchContext.MusterCrunch.createDataset !== "function") {
   throw new Error("official 40KDC cruncher did not initialise");
 }
 const CR = JSON.parse(fs.readFileSync("crunch.json", "utf8"));
-if (!Array.isArray(CR.kw) || !CR.w || !CR.u || Object.keys(CR.w).length === 0 || Object.keys(CR.u).length === 0) {
+if (!Array.isArray(CR.kw) || !CR.w || !CR.u || !CR.raw || Object.keys(CR.w).length === 0 || Object.keys(CR.u).length === 0) {
   throw new Error("crunch.json is missing weapon, unit or keyword records");
+}
+const crunchDataset = crunchContext.MusterCrunch.createDataset(CR.raw);
+if (!crunchDataset.units.all.length || !crunchDataset.weapons.all.length || !crunchDataset.abilities.all.length) {
+  throw new Error("40KDC ability dataset did not initialise with units, weapons and abilities");
+}
+const sampleUnit = crunchDataset.units.all.find(u => u.weapons.length > 0);
+if (sampleUnit) {
+  const context = { phase: "shooting", attackerKeywords: sampleUnit.raw.keywords ?? [], attackerModelKeywords: sampleUnit.raw.keywords ?? [] };
+  crunchDataset.buffsFor({ unitId: sampleUnit.id, factionId: sampleUnit.raw.faction_id }, context);
+  crunchDataset.stackableBuffsFor({ unitId: sampleUnit.id, factionId: sampleUnit.raw.faction_id }, context);
 }
 const keys = new Set(D.units.map(u => u.key)); const wk = new Set(D.weapons.map(w => w.id));
 for (const [f, fam] of Object.entries(D.fam)) {
