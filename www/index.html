@@ -14773,19 +14773,19 @@ function sfLeverControls(side,perspective,key,label){
   return h+'</div></details>';
 }
 function sfDetachmentControls(factionId){
-  var dets=(SFC.raw.detachments||[]).filter(function(d){return d.faction_id===factionId}).sort(function(a,b){return a.name.localeCompare(b.name)});
+  var dets=SFC.ds.detachments.all.filter(function(d){return d.faction_id===factionId}).sort(function(a,b){return a.name.localeCompare(b.name)});
   var selected=sfDetId("o")||"";
   return'<div class="field"><label for="sfDet">Opponent detachment</label><select id="sfDet" data-sfdet="1"><option value="">No detachment selected</option>'+dets.map(function(d){return'<option value="'+esc(d.id)+'"'+(d.id===selected?' selected':'')+'>'+esc(d.name)+'</option>'}).join("")+'</select></div>';
 }
 function sfDetachmentName(side){
-  var id=sfDetId(side),d=(SFC.raw.detachments||[]).filter(function(x){return x.id===id})[0];
+  var id=sfDetId(side),d=SFC.ds.detachments.all.filter(function(x){return x.id===id})[0];
   return d?d.name:"No detachment selected";
 }
 function sfStratControls(side){
-  var detId=sfDetId(side),det=(SFC.raw.detachments||[]).filter(function(d){return d.id===detId})[0];
+  var detId=sfDetId(side),det=SFC.ds.detachments.all.filter(function(d){return d.id===detId})[0];
   var valid=new Set(det&&det.stratagem_ids||[]);Object.keys(SF.strat[side]||{}).forEach(function(id){if(!valid.has(id))delete SF.strat[side][id]});
   if(!det||!(det.stratagem_ids||[]).length)return"";
-  var byId={};(SFC.raw.stratagems||[]).forEach(function(x){byId[x.id]=x});
+  var byId={};SFC.ds.stratagems.all.forEach(function(x){byId[x.id]=x});
   var h='<details class="sfab"><summary>'+ (side==="m"?"Your":"Opponent") +' stratagems — '+esc(det.name)+'</summary><div class="sfablist">';
   det.stratagem_ids.forEach(function(id){
     var st=byId[id];if(!st)return;
