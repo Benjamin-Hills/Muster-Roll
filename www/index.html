@@ -15154,7 +15154,7 @@ Promise.all([
       if(e.ch){var ok={};groupsOf(u).forEach(function(x){ok[x.id]=x.opts});Object.keys(e.ch).forEach(function(g){if(!ok[g]||ok[g].indexOf(e.ch[g])<0)delete e.ch[g]})}})});
   S.cur=null;S.fac=null;
   bind();sfmInit();go("home");window.addEventListener("hashchange",receiveShareHash);receiveShareHash();
-  try{window.MusterTest={create:function(n,f){var c=createList(n,f);openList(c.id);return c.id},dbg:function(){var e=list().units[0],lo=loadoutOf(e);return JSON.stringify({pick:e.pick,groups:lo.groups,counts:Array.from(lo.counts)})},game:function(){renderGame();return Object.keys(GRS)[0]||null},sfm:function(id){SF.id=id;SF.mp=0;sfmRender()}}}catch(x){}
+  try{window.MusterTest={create:function(n,f){var c=createList(n,f);openList(c.id);return c.id},dbg:function(){var e=list().units[0],lo=loadoutOf(e);return JSON.stringify({pick:e.pick,groups:lo.groups,counts:Array.from(lo.counts)})},game:function(){renderGame();return Object.keys(GRS)[0]||null},sfm:function(id){SF.id=id;SF.mp=0;sfmRender()},attach:function(bodyKey,leaderKey){var L=list(),b=L.units.filter(function(e){return e.key===bodyKey})[0],l=L.units.filter(function(e){return e.key===leaderKey})[0];if(!b||!l)return false;l.att=b.id;renderAll();return true}}}catch(x){}
 }).catch(function(e){$("lib").innerHTML='<div class="empty">Could not load the dataset ('+esc(e&&e.message)+').</div>'});
 })();
 </script>
