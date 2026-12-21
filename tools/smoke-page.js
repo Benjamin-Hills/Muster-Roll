@@ -31,7 +31,9 @@ function runSmoke() {
 function runSalvoSmoke() {
   try {
     global.MusterTest.create("salvo smoke", "adeptus-astartes");
+    add("adeptus-astartes:intercessor-squad");
     add("adeptus-astartes:captain-titus");
+    if (!global.MusterTest.attach("adeptus-astartes:intercessor-squad", "adeptus-astartes:captain-titus")) throw new Error("Could not attach Captain Titus to the test bodyguard unit");
     const groupId = global.MusterTest.game();
     if (!groupId) throw new Error("Could not prepare a Spoon Feed Me test unit");
     global.MusterTest.sfm(groupId);
