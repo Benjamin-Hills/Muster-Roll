@@ -29,6 +29,65 @@ if (sampleUnit) {
   crunchDataset.buffsFor({ unitId: sampleUnit.id, factionId: sampleUnit.raw.faction_id }, context);
   crunchDataset.stackableBuffsFor({ unitId: sampleUnit.id, factionId: sampleUnit.raw.faction_id }, context);
 }
+
+// Exercise the same resolver paths Spoon Feed Me now exposes as user choices.
+let activeChoiceFound = false;
+for (const unit of crunchDataset.units.all) {
+  for (const phase of ["shooting", "fight"]) {
+    const choices = crunchDataset.stackableBuffsFor(
+      { unitId: unit.id, factionId: unit.raw.faction_id },
+      { phase, armyFaction: unit.raw.faction_id },
+    );
+    if (Array.isArray(choices.buffs) && Array.isArray(choices.groups) && choices.buffs.length) {
+      activeChoiceFound = true;
+      break;
+    }
+  }
+  if (activeChoiceFound) break;
+}
+if (!activeChoiceFound) throw new Error("No selectable attacker ability levers were returned");
+
+const leaderLink = CR.raw.leaderAttachments.find(x => (x.eligible_bodyguard_ids ?? []).length);
+if (leaderLink) {
+  const bodyguardId = leaderLink.eligible_bodyguard_ids[0];
+  const leaders = crunchDataset.leadersAttachableTo(bodyguardId, new Set());
+  if (!leaders.some(x => x.id === leaderLink.leader_id)) {
+    throw new Error("Leader attachment resolver did not return the linked leader");
+  }
+  const bodyguard = crunchDataset.units.getAny(bodyguardId);
+  const attached = crunchDataset.stackableBuffsFor(
+    { unitId: bodyguardId, factionId: bodyguard?.raw.faction_id, attachedUnitIds: [leaderLink.leader_id] },
+    { phase: "shooting", armyFaction: bodyguard?.raw.faction_id, attackerAttached: true },
+  );
+  if (!Array.isArray(attached.buffs)) throw new Error("Attached-leader ability resolution failed");
+}
+
+let stratagemCheck = null;
+const stratagemById = new Map(CR.raw.stratagems.map(x => [x.id, x]));
+outer: for (const detachment of CR.raw.detachments) {
+  for (const stratagemId of detachment.stratagem_ids ?? []) {
+    const stratagem = stratagemById.get(stratagemId);
+    const phase = (stratagem?.phases ?? []).find(x => x === "shooting" || x === "fight");
+    if (!phase) continue;
+    for (const unit of CR.raw.units) {
+      if (unit.faction_id !== detachment.faction_id) continue;
+      const input = { unitId: unit.id, factionId: unit.faction_id, detachmentId: detachment.id };
+      const optedIn = crunchDataset.buffsFor({ ...input, optedInStratagemIds: [stratagemId] }, { phase, armyFaction: unit.faction_id });
+      if (!Array.isArray(optedIn)) throw new Error("Selected Stratagem did not resolve to buffs");
+      if (!optedIn.some(x => x.source?.abilityKind === "detachment-stratagem" && x.source.abilityId === stratagem.ability_id)) continue;
+      stratagemCheck = { detachment: detachment.id, stratagem: stratagemId, phase, buffCount: optedIn.length };
+      break outer;
+    }
+  }
+}
+if (!stratagemCheck) throw new Error("No eligible shooting/fight Stratagem could be resolved");
+const defensiveChoices = crunchDataset.defensiveLeversFor(
+  { unitId: sampleUnit?.id, factionId: sampleUnit?.raw.faction_id },
+  { phase: "shooting", targetModelCount: 1, targetArmyFaction: sampleUnit?.raw.faction_id },
+);
+if (!Array.isArray(defensiveChoices.buffs) || !Array.isArray(defensiveChoices.groups)) {
+  throw new Error("Defensive ability lever resolver did not return its expected shape");
+}
 const sampleWeapon = CR.raw.weapons.flatMap(w => w.profiles.map((p, i) => ({ weapon: w, profile: p, index: i })))
   .find(x => x.profile.stats && x.profile.stats.A !== undefined && x.profile.stats.S !== undefined &&
     (typeof x.profile.stats.BS === "number" || typeof x.profile.stats.WS === "number" ||
