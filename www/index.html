@@ -14895,7 +14895,7 @@ function sfmRender(){var rs=GRS[SF.id];if(!rs)return;if(!SFC){dlg("<h2>Spoon fee
   SF.myEntries=rs;
   var myList=null;try{myList=list()}catch(x){}
   SF.det.m=myList&&myList.L&&myList.L.dets&&myList.L.dets.length?myList.L.dets[0]:null;
-  if(SF.cpListId!==SF.id){var gameState=G();SF.cp.m=Number(gameState&&gameState.cp)||0;SF.cpListId=SF.id}
+  var cpListId=myList&&myList.id||SF.id;if(SF.cpListId!==cpListId){var gameState=G();SF.cp.m=Number(gameState&&gameState.cp)||0;SF.cpListId=cpListId}
   var h='<h2>Spoon feed me</h2><p class="gsm">'+esc(rs.map(function(r){return r.u.n}).join(" + "))+': '+sfStat(mg)+'</p>'+sfProfSel("sfmp","Your defending model",my.u,mp);
   h+='<p class="gsm">Your detachment: <b>'+esc(sfDetachmentName("m"))+'</b></p>';
   h+='<div class="field"><label for="sfArmy">Opponent army</label><select id="sfArmy" data-sfarmy="1"><option value="">Choose an army</option>'+facOptions(fac)+'</select></div>';
