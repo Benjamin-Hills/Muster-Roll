@@ -8,7 +8,7 @@ const eng = html.match(/<script id="muster-engine">\n([\s\S]*?)\n<\/script>/)[1]
 const ctx = { globalThis: {} }; ctx.globalThis = ctx; vm.createContext(ctx); vm.runInContext(eng, ctx);
 const { unitLoadout } = ctx.MusterLoadout;
 const fails = []; const note = (m) => { if (fails.length < 25) fails.push(m); };
-const crunchBlock = html.match(/<script id="muster-crunch">\\n([\\s\\S]*?)\\n<\\/script>/);
+const crunchBlock = html.match(/<script id="muster-crunch">\n([\s\S]*?)\n<\/script>/);
 if (!crunchBlock) throw new Error("page has no <script id=\"muster-crunch\"> block");
 const crunchContext = {}; crunchContext.globalThis = crunchContext;
 vm.createContext(crunchContext); vm.runInContext(crunchBlock[1], crunchContext);
