@@ -30,7 +30,7 @@ function runSmoke() {
   console.log(`SMOKE OK: ${Object.keys(D.fam).length} factions, ${n} units added`);
   process.exit(0);
 }
-const add = k => els.lib.l.click({ target: { closest: s => s === "[data-add]" ? { dataset: { add: k }, set textContent(v) {} } : null } });
+const add = k => els.pkBody.l.click({ target: { closest: s => s === "[data-add]" ? { dataset: { add: k }, set textContent(v) {} } : null } });
 
 // Wait for the app's asynchronous data load and initialisation instead of assuming
 // it will always finish within 500 ms (larger datasets can take longer).
