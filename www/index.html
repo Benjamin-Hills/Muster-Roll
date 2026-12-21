@@ -14792,13 +14792,10 @@ function sfUnitAbilityControls(side,entries){
   });
   return h;
 }
-function sfApplySelectedLevers(buffs,side,perspective,key){
-  var selected=SF.levers[sfLeverKey(side,perspective,key)]||{};
-  return buffs.concat((SFC.ds[perspective==="attacker"?"stackableBuffsFor":"defensiveLeversFor"](
-    {unitId:SFC.u[key].id,factionId:SFC.u[key].faction_id,attachedUnitIds:sfAttached(side,key),
-     detachmentId:sfDetId(side)||undefined,optedInStratagemIds:sfStratIds(side)},
-    {phase:SF._phase,attackerAttached:sfAttached(side,key).length>0,armyFaction:SFC.u[key].faction_id}
-  ).buffs||[]).filter(function(b){return selected[b.id]&&!(b.source&&b.source.abilityKind==="detachment-stratagem")}).flatMap(function(b){return b.buffs||[]}));
+function sfApplySelectedLevers(buffs,side,perspective,key,input,context){
+  var selected=SF.levers[sfLeverKey(side,perspective,key)]||{},method=perspective==="attacker"?"stackableBuffsFor":"defensiveLeversFor";
+  var result=SFC.ds[method](input,context);
+  return buffs.concat((result.buffs||[]).filter(function(b){return selected[b.id]&&!(b.source&&b.source.abilityKind==="detachment-stratagem")}).flatMap(function(b){return b.buffs||[]}));
 }
 function sfProf(c,p,g,cn,mel,wid,pi,ownerKey,ownerModels,side){
   if(!SFC||!window.MusterCrunch)throw new Error("The 40KDC cruncher is not ready");
@@ -14829,14 +14826,14 @@ function sfProf(c,p,g,cn,mel,wid,pi,ownerKey,ownerModels,side){
       optedInStratagemIds:sfStratIds(side),weaponProfiles:[{weaponId:rawW.id,profileIndex:pi}]};
     try{
       buffs=buffs.concat(ds.buffsFor(input,context));
-      buffs=sfApplySelectedLevers(buffs,side,"attacker",ownerKey);
+      buffs=sfApplySelectedLevers(buffs,side,"attacker",ownerKey,input,context);
     }catch(err){console.warn("Spoon Feed Me attacker ability resolver:",err)}
   }
   try{
     var targetInput={unitId:rawT.id,factionId:rawT.faction_id,detachmentId:sfDetId(targetSide)||undefined,attachedUnitIds:targetAttached,
       optedInStratagemIds:sfStratIds(targetSide)};
     buffs=buffs.concat(ds.defensiveBuffsFor(targetInput,context));
-    buffs=sfApplySelectedLevers(buffs,targetSide,"defender",SF._targetKey);
+    buffs=sfApplySelectedLevers(buffs,targetSide,"defender",SF._targetKey,targetInput,context);
   }catch(err){console.warn("Spoon Feed Me defender ability resolver:",err)}
   var out=window.MusterCrunch.crunch({attacker:{weapon:rawW,profileIndex:pi},target:{unit:target,profileIndex:0,modelCount:g.n},modelsFiring:c,buffs:buffs,context:context},ds);
   var stage=function(n){var x=out.stages.find(function(s){return s.name===n});return x?x.expected:0};
@@ -14872,9 +14869,9 @@ function sfmRender(){var rs=GRS[SF.id];if(!rs)return;if(!SFC){dlg("<h2>Spoon fee
   var my=rs[rs.length-1],mp=SF.mp<my.u.pr.length?SF.mp:0,mg=sfTgt(my.u,my.e,mp),mine=rs.map(function(r){return r.e}),fac=UI.opFac&&D.fam[UI.opFac]?UI.opFac:null;
   SF.myEntries=rs;
   var myList=null;try{myList=list()}catch(x){}
-  if(!SF.det.m&&myList&&myList.L&&myList.L.dets&&myList.L.dets.length)SF.det.m=myList.L.dets[0];
+  SF.det.m=myList&&myList.L&&myList.L.dets&&myList.L.dets.length?myList.L.dets[0]:null;
   var h='<h2>Spoon feed me</h2><p class="gsm">'+esc(rs.map(function(r){return r.u.n}).join(" + "))+': '+sfStat(mg)+'</p>'+sfProfSel("sfmp","Your defending model",my.u,mp);
-  h+='<p class="gsm">Your detachment: <b>'+esc(sfDetachmentName("m"))+'</b></p>'+sfStratControls("m")+sfUnitAbilityControls("m",rs);
+  h+='<p class="gsm">Your detachment: <b>'+esc(sfDetachmentName("m"))+'</b></p>'+sfStratControls("m");
   h+='<div class="field"><label for="sfArmy">Opponent army</label><select id="sfArmy" data-sfarmy="1"><option value="">Choose an army</option>'+facOptions(fac)+'</select></div>';
   if(fac)h+=sfDetachmentControls(fac);
   var us=[];if(fac)us=D.fam[fac].units.filter(function(k){return I.unit[k]}).sort(function(x,y){return I.unit[x].n.localeCompare(I.unit[y].n)});
@@ -14885,24 +14882,27 @@ function sfmRender(){var rs=GRS[SF.id];if(!rs)return;if(!SFC){dlg("<h2>Spoon fee
     var leaderChoices=[];try{leaderChoices=ds.leadersAttachableTo(SFC.u[ou.key].id,new Set()).map(function(x){return{id:x.id,name:x.name}})}catch(x){}
     if(SF.leader.o&&!leaderChoices.some(function(x){return x.id===SF.leader.o}))SF.leader.o=null;
     h+='<div class="field"><label for="sfLeader">Attached leader</label><select id="sfLeader" data-sfleader="1"><option value="">No leader attached</option>'+leaderChoices.map(function(x){return'<option value="'+esc(x.id)+'"'+(x.id===SF.leader.o?' selected':'')+'>'+esc(x.name)+'</option>'}).join("")+'</select></div>';
-    h+='<p class="gsm">Opponent detachment: <b>'+esc(sfDetachmentName("o"))+'</b></p>'+sfStratControls("o")+sfLeverControls("o","attacker",ou.key,ou.n)+sfLeverControls("o","defender",ou.key,ou.n);
+    h+='<p class="gsm">Opponent detachment: <b>'+esc(sfDetachmentName("o"))+'</b></p>'+sfStratControls("o");
     var sz=sizes(ou),om=sz.indexOf(SF.om)>=0?SF.om:sz[0];
     if(sz.length>1)h+='<div class="field"><label for="sfOm">Opponent models</label><select id="sfOm" data-sfom="1">'+sz.map(function(n){return'<option value="'+n+'"'+(n===om?' selected':'')+'>'+n+'</option>'}).join("")+'</select></div>';
     if(!SF.oe||SF.oe.key!==ou.key||SF.oe.models!==om){SF.oe={id:-1,key:ou.key,models:om,pick:{},ch:{},enh:null,att:null,war:false};SF.off={}}
     oe=SF.oe}
-  if(oe){var op=SF.op<ou.pr.length?SF.op:0,og=sfTgt(ou,oe,op),lo=null;try{lo=loadoutOf(oe)}catch(x){}
+  if(oe){
+    h+=sfUnitAbilityControls("m",rs)+sfLeverControls("o","attacker",ou.key,ou.n)+sfLeverControls("o","defender",ou.key,ou.n);
+    if(SF.leader.o){var selectedLeader=I.unit[SF.leader.o];if(selectedLeader)h+=sfLeverControls("o","attacker",SF.leader.o,selectedLeader.n)+sfLeverControls("o","defender",SF.leader.o,selectedLeader.n)}
+    var op=SF.op<ou.pr.length?SF.op:0,og=sfTgt(ou,oe,op),lo=null;try{lo=loadoutOf(oe)}catch(x){}
     h+=sfProfSel("sfop","Opponent defending model",ou,op);
     h+='<p class="gsm">'+esc(ou.n)+': '+sfStat(og)+'</p>';
     h+='<details class="sfwg" data-sfwgd="1"'+(SF.wg?' open':'')+'><summary><span>Opponent wargear</span><span class="chev">\u25BE</span></summary>'+
       (lo?'<p class="gsm">'+esc(loSummary(ou,lo,oe.models))+'</p>'+wgSections({u:ou,lo:lo,e:oe},oe)+(oe.msg?'<div class="issue warn">'+esc(oe.msg)+'</div>':""):'<p class="gsm">No wargear options for this unit.</p>')+'</details>';
-    h+=sfBlock("Your unit attacks them",sfRun(sfWeps(mine),og,"m",ou.key,op),og,"m")+sfBlock("They attack your unit",sfRun(sfWeps([oe]),mg,"o",my.u.key,mp),mg,"o")+'<p class="gsm">Calculations use the official 40KDC damage engine. You can select active ability levers, detachments, Stratagems and an attached leader above. Some abilities still depend on board position, exact timing or choices that the calculator cannot infer; check those conditions before relying on the result.</p>'}
+    h+=sfBlock("Your unit attacks them",sfRun(sfWeps(mine),og,"m",ou.key,op),og,"m")+sfBlock("They attack your unit",sfRun((function(){var ws=sfWeps([oe]);if(SF.leader.o){var lu=I.unit[SF.leader.o],lm=lu&&sizes(lu)[0]||1;if(lu)ws=ws.concat(sfWeps([{id:-1,key:SF.leader.o,models:lm,pick:{},lp:{}}]))}return ws})(),mg,"o",my.u.key,mp),mg,"o")+'<p class="gsm">Calculations use the official 40KDC damage engine. You can select active ability levers, detachments, Stratagems and an attached leader above. Some abilities still depend on board position, exact timing or choices that the calculator cannot infer; check those conditions before relying on the result.</p>'}
   h+='<div class="dlgrow"><button class="btn" data-close="1">Close</button></div>';dlg(h);ovE.scrollTop=sc}
 function sfmInit(){var g=$("gOpp");g.innerHTML='<option value="">None</option>'+facOptions(UI.opFac);
   g.addEventListener("change",function(){UI.opFac=g.value||null;SF.ou=null;SF.om=null});
   document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-sfm]");if(!b)return;ev.preventDefault();ev.stopPropagation();SF.id=b.dataset.sfm;SF.mp=0;SF.off={};SF.cn.o.inv="auto";SF.cn.o.fnp="auto";sfmRender()},true);
   $("ov").addEventListener("change",function(ev){var t=ev.target;
-    if(t.dataset.sfarmy!==undefined){UI.opFac=t.value||null;SF.ou=null;SF.om=null;SF.oe=null;SF.op=0;SF.off={};SF.cn.m.inv="auto";SF.cn.m.fnp="auto";g.value=t.value;sfmRender()}
-    else if(t.dataset.sfou!==undefined){SF.ou=t.value||null;SF.om=null;SF.oe=null;SF.op=0;SF.off={};SF.cn.m.inv="auto";SF.cn.m.fnp="auto";sfmRender()}
+    if(t.dataset.sfarmy!==undefined){UI.opFac=t.value||null;SF.ou=null;SF.om=null;SF.oe=null;SF.op=0;SF.off={};SF.det.o=null;SF.leader.o=null;SF.strat.o={};SF.levers={};SF.leverCache={};SF.cn.m.inv="auto";SF.cn.m.fnp="auto";g.value=t.value;sfmRender()}
+    else if(t.dataset.sfou!==undefined){SF.ou=t.value||null;SF.om=null;SF.oe=null;SF.op=0;SF.off={};SF.leader.o=null;SF.levers={};SF.leverCache={};SF.cn.m.inv="auto";SF.cn.m.fnp="auto";sfmRender()}
     else if(t.dataset.sfom!==undefined){SF.om=+t.value;sfmRender()}
     else if(t.dataset.sfmp!==undefined){SF.mp=+t.value;sfmRender()}
     else if(t.dataset.sfop!==undefined){SF.op=+t.value;sfmRender()}
