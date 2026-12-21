@@ -14722,7 +14722,7 @@ function sfAttached(side,key){
     .map(function(x){return x.u.key}).filter(function(k){return k!==key})
     .map(function(k){return SFC.u[k]&&SFC.u[k].id}).filter(Boolean);
 }
-function sfRawById(id){var u=SFC.ds.units.getAny(id);return u&&u.raw||null}
+function sfRawById(id,factionId){var u=factionId?SFC.ds.units.getInFaction(id,factionId):SFC.ds.units.getAny(id);return u&&u.raw||null}
 function sfRawKeywords(raw){
   return[...(raw&&raw.keywords||[]),...(raw&&raw.faction_keywords||[])].map(function(x){return String(x).toLowerCase()});
 }
@@ -14824,8 +14824,8 @@ function sfProf(c,p,g,cn,mel,wid,pi,ownerKey,ownerModels,side){
   if(g.fnp)buffs.push(sfManualBuff("Target Feel No Pain",{type:"feel-no-pain",threshold:g.fnp}));
   var rawA=SFC.u[ownerKey]||null,ds=SFC.ds,phase=mel?"fight":"shooting",targetSide=side==="m"?"o":"m";
   var attackerAttached=sfAttached(side,ownerKey),targetAttached=sfAttached(targetSide,SF._targetKey);
-  var attackerRaw=[rawA].concat(attackerAttached.map(sfRawById).filter(Boolean));
-  var targetRaw=[rawT].concat(targetAttached.map(sfRawById).filter(Boolean));
+  var attackerRaw=[rawA].concat(attackerAttached.map(function(id){return sfRawById(id,rawA&&rawA.faction_id)}).filter(Boolean));
+  var targetRaw=[rawT].concat(targetAttached.map(function(id){return sfRawById(id,rawT&&rawT.faction_id)}).filter(Boolean));
   var ak=sfKeywordUnion(attackerRaw),amk=sfKeywordCommon(attackerRaw),tk=sfKeywordUnion(targetRaw),tmk=sfKeywordCommon(targetRaw);
   var context={phase:phase,withinHalfRange:!!cn.half,attackerStationary:!!cn.stat,attackerCharged:!!cn.charge,targetInCover:!!cn.cover,
     attackerKeywords:ak,attackerModelKeywords:amk,targetKeywords:tk,targetModelKeywords:tmk,attackerMemberKeywords:ak,targetMemberKeywords:tk,
