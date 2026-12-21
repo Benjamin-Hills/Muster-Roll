@@ -1218,11 +1218,13 @@ function cleanList(c){
   if(!c||typeof c.name!=="string"||!c.L||typeof c.L!=="object"||Array.isArray(c.L)||typeof c.fac!=="string"||!D.fam[c.fac])return null;
   var L;try{L=JSON.parse(JSON.stringify(c.L))}catch(e){return null}
   if(!Array.isArray(L.units)||!Array.isArray(L.dets))return null;
+  var originalDets=L.dets.length;
   L.dets=L.dets.filter(function(id){return typeof id==="string"&&!!I.det[id]});
+  if(L.dets.length!==originalDets)return null;
   if(L.disp&&!I.disp[L.disp])L.disp="";
   var seenIds={},originalUnits=L.units.length;
   L.units=L.units.filter(function(e){if(!e||typeof e.key!=="string"||!I.unit[e.key]||!Number.isInteger(e.id)||e.id<1||seenIds[e.id])return false;seenIds[e.id]=true;return true});
-  if(originalUnits>0&&L.units.length===0)return null;
+  if(L.units.length!==originalUnits)return null;
   if(!LIM[L.size])L.size="strike-force";
   L.units.forEach(function(e){
     var u=I.unit[e.key],sz=sizes(u);
