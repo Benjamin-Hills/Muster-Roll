@@ -10,7 +10,7 @@ Everything below is done in a web browser. You do not need Android Studio, Xcode
 
 ## One-time setup (about 25 minutes)
 
-**1. Make a repository.** Sign in at github.com, press **+** then **New repository**. Name it `muster-roll`, choose **Public**, press **Create repository**.
+**1. Make a repository.** Sign in at github.com, press **+** then **New repository**. Name it `The-Spoon-Rack`, choose **Public**, press **Create repository**.
 It must be public: the app downloads data updates from it, and public repositories get free builds and free web hosting.
 Turn on two-factor sign-in for your GitHub account (Settings > Password and authentication). Your account is the only thing that can change the app.
 
@@ -27,7 +27,7 @@ Keep the key file and passwords in your password manager and **do not upload the
 If you ever need a new key, make one, replace the four secrets, and everyone uninstalls and reinstalls once (export lists first).
 
 **5. Turn on the web app.** Settings > Pages > **Source: GitHub Actions**. Then open the Actions tab, pick **Publish web app**, press **Run workflow**.
-When it finishes (about a minute) your web app is at `https://YOUR-NAME.github.io/muster-roll/`.
+When it finishes (about a minute) your web app is at `https://YOUR-NAME.github.io/The-Spoon-Rack/`.
 
 **6. Build the Android app.** Actions tab > **Build Android app** > **Run workflow**. It takes 6 to 10 minutes. A green tick means it worked.
 Then on the phone open the repository in the browser > **Releases** > newest > tap `the-spoon-rack.apk`. Allow installs from your browser if asked, then **Install**. If Play Protect warns about an unknown developer choose **Install anyway**: it is not from the Play Store.
