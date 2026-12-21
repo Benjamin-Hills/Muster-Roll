@@ -31,7 +31,7 @@ function runSmoke() {
 function runSalvoSmoke() {
   try {
     global.MusterTest.create("salvo smoke", "adepta-sororitas");
-    add("canoness-with-jump-pack");
+    add("adepta-sororitas:canoness-with-jump-pack");
     const groupId = global.MusterTest.game();
     if (!groupId) throw new Error("Could not prepare a Spoon Feed Me test unit");
     global.MusterTest.sfm(groupId);
@@ -57,11 +57,11 @@ function runSalvoSmoke() {
       change({ sfarmy: "1" }, "adepta-sororitas");
       if (!els.ov.innerHTML.includes('data-sfdet="1"')) throw new Error("Opponent detachment picker did not render");
       change({ sfdet: "1" }, "hallowed-martyrs");
-      change({ sfou: "1" }, "celestian-sacresants");
+      change({ sfou: "1" }, "adepta-sororitas:celestian-sacresants");
       if (!els.ov.innerHTML.includes('data-sfleader="1"')) throw new Error("Attached-leader picker did not render");
       if (!els.ov.innerHTML.includes("righteous-vengeance-hallowed-martyrs")) throw new Error("Detachment Stratagems did not render");
       if (!els.ov.innerHTML.includes("divine-deliverance")) throw new Error("Selectable ability levers did not render");
-      if (els.ov.innerHTML.includes('value="canoness"')) change({ sfleader: "1" }, "canoness");
+      if (els.ov.innerHTML.includes('value="adepta-sororitas:canoness"')) change({ sfleader: "1" }, "adepta-sororitas:canoness");
       const strat = "righteous-vengeance-hallowed-martyrs-adepta-sororitas";
       if (els.ov.innerHTML.includes('data-sfstrat="o|' + strat + '"')) change({ sfstrat: "o|" + strat }, "", true);
       const lever = /data-sflever="([^"]*divine-deliverance[^"]*)"/.exec(els.ov.innerHTML);
