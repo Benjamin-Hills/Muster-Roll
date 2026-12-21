@@ -3,15 +3,15 @@ const fs = require("fs");
 const page = process.argv[2] || "muster-roll.html";
 const html = fs.readFileSync(page, "utf8");
 const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
-const D = JSON.parse(fs.readFileSync("data.json")), LOJ = JSON.parse(fs.readFileSync("loadouts.json"));
+const D = JSON.parse(fs.readFileSync("data.json")), LOJ = JSON.parse(fs.readFileSync("loadouts.json")), CR = JSON.parse(fs.readFileSync("crunch.json"));
 const els = {};
-const mk = id => ({ id, innerHTML: "", style: {}, dataset: {}, children: [], firstChild: { style: {} }, l: {}, addEventListener(e, f) { this.l[e] = f; }, setAttribute() {}, value: "", hidden: true, scrollTop: 0 });
+const mk = id => ({ id, innerHTML: "", style: {}, dataset: {}, children: [], firstChild: { style: {} }, l: {}, addEventListener(e, f) { this.l[e] = f; }, setAttribute() {}, querySelector() { return null; }, value: "", hidden: true, scrollTop: 0 });
 global.window = globalThis;
 global.window.addEventListener = () => {};
 global.location = { protocol: 'https:', origin: 'https://example.test', pathname: '/', search: '', hash: '', reload() {} };
 global.document = { getElementById: id => els[id] || (els[id] = mk(id)), addEventListener() {} };
 global.localStorage = { getItem: () => null, setItem() {} };
-global.fetch = u => Promise.resolve({ ok: true, json: () => Promise.resolve(u === "data.json" ? D : LOJ) });
+global.fetch = u => Promise.resolve({ ok: true, json: () => Promise.resolve(u === "data.json" ? D : u === "loadouts.json" ? LOJ : u === "crunch.json" ? CR : {}) });
 scripts.forEach(s => (0, eval)(s));
 
 function runSmoke() {
@@ -26,7 +26,55 @@ function runSmoke() {
     }
   } catch (e) { console.log("SMOKE FAILED:", e.stack.split("\n").slice(0, 4).join(" | ")); process.exit(1); }
   console.log(`SMOKE OK: ${Object.keys(D.fam).length} factions, ${n} units added`);
-  process.exit(0);
+  runSalvoSmoke();
+}
+function runSalvoSmoke() {
+  try {
+    global.MusterTest.create("salvo smoke", "adepta-sororitas");
+    add("canoness-with-jump-pack");
+    const groupId = global.MusterTest.game();
+    if (!groupId) throw new Error("Could not prepare a Spoon Feed Me test unit");
+    global.MusterTest.sfm(groupId);
+  } catch (e) {
+    console.log("SALVO SMOKE FAILED:", e.stack.split("\n").slice(0, 4).join(" | "));
+    process.exit(1);
+  }
+  const started = Date.now();
+  function waitForCrunch() {
+    if (els.ov.innerHTML.includes("Opponent army")) return continueSalvoSmoke();
+    if (Date.now() - started > 15000) {
+      console.log("SALVO SMOKE FAILED: official crunch data did not finish loading");
+      process.exit(1);
+    }
+    setTimeout(waitForCrunch, 50);
+  }
+  function change(dataset, value, checked) {
+    const target = { dataset, value: value == null ? "" : value, checked: !!checked, type: checked === undefined ? "select-one" : "checkbox" };
+    els.ov.l.change({ target });
+  }
+  function continueSalvoSmoke() {
+    try {
+      change({ sfarmy: "1" }, "adepta-sororitas");
+      if (!els.ov.innerHTML.includes('data-sfdet="1"')) throw new Error("Opponent detachment picker did not render");
+      change({ sfdet: "1" }, "hallowed-martyrs");
+      change({ sfou: "1" }, "celestian-sacresants");
+      if (!els.ov.innerHTML.includes('data-sfleader="1"')) throw new Error("Attached-leader picker did not render");
+      if (!els.ov.innerHTML.includes("righteous-vengeance-hallowed-martyrs")) throw new Error("Detachment Stratagems did not render");
+      if (!els.ov.innerHTML.includes("divine-deliverance")) throw new Error("Selectable ability levers did not render");
+      if (els.ov.innerHTML.includes('value="canoness"')) change({ sfleadeer: "1" }, "canoness");
+      const strat = "righteous-vengeance-hallowed-martyrs-adepta-sororitas";
+      if (els.ov.innerHTML.includes('data-sfstrat="o|' + strat + '"')) change({ sfstrat: "o|" + strat }, "", true);
+      const lever = /data-sflever="([^"]*divine-deliverance[^"]*)"/.exec(els.ov.innerHTML);
+      if (lever) change({ sflever: lever[1] }, "", true);
+      if (!els.ov.innerHTML.includes("official 40KDC damage engine")) throw new Error("Spoon Feed Me result did not render");
+      console.log("SALVO CONTROLS SMOKE OK: detachment, Stratagem, leader and active ability selections");
+      process.exit(0);
+    } catch (e) {
+      console.log("SALVO SMOKE FAILED:", e.stack.split("\n").slice(0, 4).join(" | "));
+      process.exit(1);
+    }
+  }
+  waitForCrunch();
 }
 const add = k => els.pkBody.l.click({ target: { closest: s => s === "[data-add]" ? { dataset: { add: k }, set textContent(v) {} } : null } });
 
