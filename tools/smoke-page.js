@@ -61,7 +61,7 @@ function runSalvoSmoke() {
       if (!els.ov.innerHTML.includes('data-sfleader="1"')) throw new Error("Attached-leader picker did not render");
       if (!els.ov.innerHTML.includes("righteous-vengeance-hallowed-martyrs")) throw new Error("Detachment Stratagems did not render");
       if (!els.ov.innerHTML.includes("divine-deliverance")) throw new Error("Selectable ability levers did not render");
-      if (els.ov.innerHTML.includes('value="canoness"')) change({ sfleadeer: "1" }, "canoness");
+      if (els.ov.innerHTML.includes('value="canoness"')) change({ sfleader: "1" }, "canoness");
       const strat = "righteous-vengeance-hallowed-martyrs-adepta-sororitas";
       if (els.ov.innerHTML.includes('data-sfstrat="o|' + strat + '"')) change({ sfstrat: "o|" + strat }, "", true);
       const lever = /data-sflever="([^"]*divine-deliverance[^"]*)"/.exec(els.ov.innerHTML);
