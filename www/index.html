@@ -449,7 +449,7 @@ select,input[type=search],.entry .ctl select,.dsec .ctl label select{min-height:
 
   <section class="page pg" id="pBackup" hidden>
     <h2>Backup and sharing</h2>
-    <p>Your lists are saved on this device only. Make a backup before changing phones or clearing browser data. You can also send individual lists to your team. The encoded list data does not include your email or profile name. The public link uses this repository's GitHub Pages address, which includes the repository owner's GitHub username. Anyone with the link can read the list.</p>
+    <p>Your lists are saved on this device only. Make a backup before changing phones or clearing browser data. You can also send individual lists to your team. The encoded list data does not include your email or profile name. The public link uses this repository&#39;s GitHub Pages address, which includes the repository owner&#39;s GitHub username. Anyone with the link can read the list.</p>
     <section class="card"><h2>Back up all lists</h2>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="bkSave">Save backup file</button><button class="btn alt" id="bkCopy">Copy backup text</button></div>
       <span class="chip" id="bkMsg" hidden></span>
@@ -1272,7 +1272,7 @@ function copyText(t,msgEl,fieldId){
 function dlgShare(id){
   var c=S.saved.filter(function(x){return x.id===id})[0];if(!c)return;
   var canShare=!!(navigator.share||(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Share));
-  dlg('<h2>Share "'+esc(c.name)+'"</h2><p>Send the link or file to a teammate. Opening the link in the web app adds a copy to their lists. The encoded list data does not include your email or profile name. The public link uses this repository's GitHub Pages address, which includes the repository owner's GitHub username. Anyone with the link can read the list.</p>'+
+  dlg('<h2>Share "'+esc(c.name)+'"</h2><p>Send the link or file to a teammate. Opening the link in the web app adds a copy to their lists. The encoded list data does not include your email or profile name. The public link uses this repository&#39;s GitHub Pages address, which includes the repository owner&#39;s GitHub username. Anyone with the link can read the list.</p>'+
     '<textarea id="shUrl" aria-label="Share link" readonly style="min-height:76px"></textarea>'+
     '<div class="dlgrow" style="flex-wrap:wrap"><button class="btn" data-act="shlink" data-id="'+id+'">Copy link</button><button class="btn alt" data-act="shfile" data-id="'+id+'">Save file</button>'+(canShare?'<button class="btn alt" data-act="shnat" data-id="'+id+'">Send...</button>':"")+'</div>'+
     '<span class="chip" id="shMsg" hidden></span><div class="dlgrow"><button class="btn alt" data-close>Close</button></div>');
@@ -1301,7 +1301,7 @@ function dlgAct(b){var a=b.dataset.act,id=+b.dataset.id,nm=$("dName")?$("dName")
   else if(a==="clear"){list().units=[];closeDlg();renderAll()}
   else if(a==="shlink"||a==="shfile"||a==="shnat"){
     var sc=S.saved.filter(function(x){return x.id===id})[0],m=$("shMsg");if(!sc)return;
-    if(a==="shlink"){var u=shareUrl(sc),f=$("shUrl");if(f)f.value=u;copyText(u,m,"shUrl")};
+    if(a==="shlink"){var u=shareUrl(sc),f=$("shUrl");if(f)f.value=u;copyText(u,m,"shUrl")}
     else if(a==="shfile"){m.textContent=saveFile((sc.name.replace(/[^\w -]/g,"")||"list")+".spoonrack.json",packLists([sc]))?"File saved.":"Could not save a file here. Try Copy link.";m.hidden=false}
     else{
       var url=shareUrl(sc),payload={title:"Spoon Rack list: "+sc.name,text:"Open this in The Spoon Rack to add my list.",url:url};
