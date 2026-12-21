@@ -1610,9 +1610,15 @@ function checkAppUpdate(manual){
     A.getInfo(),
     fetch("https://api.github.com/repos/"+REPO+"/releases/latest",{headers:{"Accept":"application/vnd.github+json"},cache:"no-store"}).then(jx)
   ]).then(function(xs){
-    var info=xs[0]||{},rel=xs[1]||{},installed=String(info.version||"").match(/(\\d+)\\s*$/),tag=String(rel.tag_name||"").match(/^apk-(\\d+)$/);
-    if(!installed||!tag)throw new Error("Could not read the installed or published app version");
-    var current=Number(installed[1]),latest=Number(tag[1]);
+    var info=xs[0]||{},rel=xs[1]||{};
+    var buildNumber=Number.parseInt(String(info.build||""),10);
+    var versionParts=String(info.version||"").split(".");
+    var versionBuild=Number.parseInt(versionParts[versionParts.length-1],10);
+    var current=Number.isFinite(buildNumber)&&buildNumber>0?buildNumber:versionBuild;
+    var releaseTag=String(rel.tag_name||"");
+    var latest=releaseTag.indexOf("apk-")===0?Number.parseInt(releaseTag.slice(4),10):NaN;
+    if(!Number.isFinite(current)||current<1)throw new Error("Android did not return a valid app build number");
+    if(!Number.isFinite(latest)||latest<1)throw new Error("GitHub returned an unexpected release tag: "+(releaseTag||"missing"));
     if(latest<=current){APP_UPDATE_URL=null;appUpdSay(manual?"You're already using the latest app version (build "+current+").":"");return}
     var asset=(rel.assets||[]).filter(function(x){return x.name==="the-spoon-rack.apk"})[0];
     if(!asset||!asset.browser_download_url)throw new Error("The latest release does not contain the Android APK");
