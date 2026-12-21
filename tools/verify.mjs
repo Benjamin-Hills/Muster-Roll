@@ -83,8 +83,8 @@ outer: for (const detachment of CR.raw.detachments) {
 }
 if (!stratagemCheck) throw new Error("No eligible shooting/fight Stratagem could be resolved");
 const defensiveChoices = crunchDataset.defensiveLeversFor(
-  { unitId: sampleTarget?.id, factionId: sampleTarget?.faction_id },
-  { phase: "shooting", targetModelCount: 1, targetArmyFaction: sampleTarget?.faction_id },
+  { unitId: sampleUnit?.id, factionId: sampleUnit?.raw.faction_id },
+  { phase: "shooting", targetModelCount: 1, targetArmyFaction: sampleUnit?.raw.faction_id },
 );
 if (!Array.isArray(defensiveChoices.buffs) || !Array.isArray(defensiveChoices.groups)) {
   throw new Error("Defensive ability lever resolver did not return its expected shape");
