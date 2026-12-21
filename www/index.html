@@ -14711,15 +14711,18 @@ function sfStratIds(side){return Object.keys(SF.strat[side]||{}).filter(function
 function sfAttached(side,key){
   if(side==="o"){
     if(!SF.leader.o)return[];
-    return key===SF.leader.o?[SF.ou]:[SF.leader.o];
+    var leader=SFC.u[SF.leader.o],body=SFC.u[SF.ou];
+    return key===SF.leader.o?(body?[body.id]:[]):(leader?[leader.id]:[]);
   }
   var es=SF.myEntries||[],entry=es.filter(function(x){return x.u.key===key})[0];
   if(!entry)return[];
   var base=entry.e.att!=null?es.filter(function(x){return x.e.id===entry.e.att})[0]:entry;
   if(!base)return[];
   return es.filter(function(x){return x.e.id===base.e.id||x.e.att===base.e.id})
-    .map(function(x){return x.u.key}).filter(function(k){return k!==key});
+    .map(function(x){return x.u.key}).filter(function(k){return k!==key})
+    .map(function(k){return SFC.u[k]&&SFC.u[k].id}).filter(Boolean);
 }
+function sfRawById(id){var u=SFC.ds.units.getAny(id);return u&&u.raw||null}
 function sfRawKeywords(raw){
   return[...(raw&&raw.keywords||[]),...(raw&&raw.faction_keywords||[])].map(function(x){return String(x).toLowerCase()});
 }
@@ -14821,8 +14824,8 @@ function sfProf(c,p,g,cn,mel,wid,pi,ownerKey,ownerModels,side){
   if(g.fnp)buffs.push(sfManualBuff("Target Feel No Pain",{type:"feel-no-pain",threshold:g.fnp}));
   var rawA=SFC.u[ownerKey]||null,ds=SFC.ds,phase=mel?"fight":"shooting",targetSide=side==="m"?"o":"m";
   var attackerAttached=sfAttached(side,ownerKey),targetAttached=sfAttached(targetSide,SF._targetKey);
-  var attackerRaw=[rawA].concat(attackerAttached.map(function(k){return SFC.u[k]}).filter(Boolean));
-  var targetRaw=[rawT].concat(targetAttached.map(function(k){return SFC.u[k]}).filter(Boolean));
+  var attackerRaw=[rawA].concat(attackerAttached.map(sfRawById).filter(Boolean));
+  var targetRaw=[rawT].concat(targetAttached.map(sfRawById).filter(Boolean));
   var ak=sfKeywordUnion(attackerRaw),amk=sfKeywordCommon(attackerRaw),tk=sfKeywordUnion(targetRaw),tmk=sfKeywordCommon(targetRaw);
   var context={phase:phase,withinHalfRange:!!cn.half,attackerStationary:!!cn.stat,attackerCharged:!!cn.charge,targetInCover:!!cn.cover,
     attackerKeywords:ak,attackerModelKeywords:amk,targetKeywords:tk,targetModelKeywords:tmk,attackerMemberKeywords:ak,targetMemberKeywords:tk,
@@ -14888,7 +14891,7 @@ function sfmRender(){var rs=GRS[SF.id];if(!rs)return;if(!SFC){dlg("<h2>Spoon fee
   if(fac)h+='<div class="field"><label for="sfOu">Opponent unit</label><select id="sfOu" data-sfou="1"><option value="">Choose a unit</option>'+us.map(function(k){return'<option value="'+esc(k)+'"'+(k===SF.ou?' selected':'')+'>'+esc(I.unit[k].n)+'</option>'}).join("")+'</select></div>';
   var oe=null;
   if(ou){
-    var leaderChoices=[];try{leaderChoices=ds.leadersAttachableTo(SFC.u[ou.key].id,new Set()).map(function(x){return{id:x.id,name:x.name}})}catch(x){}
+    var leaderChoices=[];try{leaderChoices=ds.leadersAttachableTo(SFC.u[ou.key].id,new Set()).map(function(x){return{id:x.raw.faction_id+":"+x.id,name:x.name}})}catch(x){}
     if(SF.leader.o&&!leaderChoices.some(function(x){return x.id===SF.leader.o}))SF.leader.o=null;
     h+='<div class="field"><label for="sfLeader">Attached leader</label><select id="sfLeader" data-sfleader="1"><option value="">No leader attached</option>'+leaderChoices.map(function(x){return'<option value="'+esc(x.id)+'"'+(x.id===SF.leader.o?' selected':'')+'>'+esc(x.name)+'</option>'}).join("")+'</select></div>';
     h+='<p class="gsm">Opponent detachment: <b>'+esc(sfDetachmentName("o"))+'</b></p>'+sfStratControls("o");
