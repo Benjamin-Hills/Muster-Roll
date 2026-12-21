@@ -29,6 +29,22 @@ if (sampleUnit) {
   crunchDataset.buffsFor({ unitId: sampleUnit.id, factionId: sampleUnit.raw.faction_id }, context);
   crunchDataset.stackableBuffsFor({ unitId: sampleUnit.id, factionId: sampleUnit.raw.faction_id }, context);
 }
+const sampleWeapon = CR.raw.weapons.flatMap(w => w.profiles.map((p, i) => ({ weapon: w, profile: p, index: i })))
+  .find(x => x.profile.stats && x.profile.stats.A !== undefined && x.profile.stats.S !== undefined &&
+    (typeof x.profile.stats.BS === "number" || typeof x.profile.stats.WS === "number" ||
+      (x.profile.keywords ?? []).some(k => k.keyword_id === "torrent")));
+const sampleTarget = CR.raw.units.find(u => u.profiles?.[0] && typeof u.profiles[0].T === "number" &&
+  typeof u.profiles[0].Sv === "number" && typeof u.profiles[0].W === "number");
+if (!sampleWeapon || !sampleTarget) throw new Error("No suitable sample weapon/target for crunch smoke test");
+const phase = sampleWeapon.weapon.type === "melee" || sampleWeapon.profile.range === "Melee" ? "fight" : "shooting";
+const smokeOutput = crunchContext.MusterCrunch.crunch({
+  attacker: { weapon: sampleWeapon.weapon, profileIndex: sampleWeapon.index },
+  target: { unit: sampleTarget, profileIndex: 0, modelCount: 1 },
+  modelsFiring: 1, buffs: [], context: { phase },
+}, crunchDataset);
+if (!Array.isArray(smokeOutput.stages) || !smokeOutput.stages.some(stage => stage.name === "after-fnp")) {
+  throw new Error("40KDC cruncher did not return its expected damage stages");
+}
 const keys = new Set(D.units.map(u => u.key)); const wk = new Set(D.weapons.map(w => w.id));
 for (const [f, fam] of Object.entries(D.fam)) {
   fam.units.forEach(k => keys.has(k) || note(`family ${f}: missing unit ${k}`));
