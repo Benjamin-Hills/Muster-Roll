@@ -8,6 +8,7 @@ const els = {};
 const mk = id => ({ id, innerHTML: "", style: {}, dataset: {}, children: [], l: {}, addEventListener(e, f) { this.l[e] = f; }, setAttribute() {}, value: "", hidden: true, scrollTop: 0 });
 global.window = globalThis;
 global.window.addEventListener = () => {};
+global.location = { protocol: 'https:', origin: 'https://example.test', pathname: '/', search: '', hash: '', reload() {} };
 global.document = { getElementById: id => els[id] || (els[id] = mk(id)), addEventListener() {} };
 global.localStorage = { getItem: () => null, setItem() {} };
 global.fetch = u => Promise.resolve({ ok: true, json: () => Promise.resolve(u === "data.json" ? D : LOJ) });
