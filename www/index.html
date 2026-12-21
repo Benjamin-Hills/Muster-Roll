@@ -14731,10 +14731,18 @@ function sfKeywordCommon(raws){
   return sfRawKeywords(raws[0]).filter(function(k){return raws.every(function(r){return sfRawKeywords(r).indexOf(k)>=0})});
 }
 function sfLeverKey(side,perspective,key){return side+"|"+perspective+"|"+key}
+function sfControlEntries(side,key){
+  if(side==="m")return(SF.myEntries||[]).filter(function(x){return x.u.key===key}).map(function(x){return x.e});
+  if(key===SF.ou&&SF.oe)return[SF.oe];
+  if(key===SF.leader.o){var u=I.unit[key],m=u&&sizes(u)[0]||1;return u?[{id:-1,key:key,models:m,pick:{},lp:{}}]:[]}
+  return[];
+}
 function sfGetLevers(side,perspective,key,phase){
   var raw=SFC.u[key];if(!raw)return{buffs:[],groups:[]};
-  var attached=sfAttached(side,key),input={unitId:raw.id,factionId:raw.faction_id,attachedUnitIds:attached,
-    detachmentId:sfDetId(side)||undefined,optedInStratagemIds:sfStratIds(side)};
+  var attached=sfAttached(side,key),weaponProfiles=[];
+  sfWeps(sfControlEntries(side,key)).forEach(function(w){(w.p||[]).forEach(function(p,i){weaponProfiles.push({weaponId:w.id,profileIndex:i})})});
+  var input={unitId:raw.id,factionId:raw.faction_id,attachedUnitIds:attached,
+    detachmentId:sfDetId(side)||undefined,optedInStratagemIds:sfStratIds(side),weaponProfiles:weaponProfiles};
   var ctx={phase:phase,attackerAttached:attached.length>0,armyFaction:raw.faction_id};
   return perspective==="attacker"?SFC.ds.stackableBuffsFor(input,ctx):SFC.ds.defensiveLeversFor(input,ctx);
 }
@@ -14775,6 +14783,7 @@ function sfDetachmentName(side){
 }
 function sfStratControls(side){
   var detId=sfDetId(side),det=(SFC.raw.detachments||[]).filter(function(d){return d.id===detId})[0];
+  var valid=new Set(det&&det.stratagem_ids||[]);Object.keys(SF.strat[side]||{}).forEach(function(id){if(!valid.has(id))delete SF.strat[side][id]});
   if(!det||!(det.stratagem_ids||[]).length)return"";
   var byId={};(SFC.raw.stratagems||[]).forEach(function(x){byId[x.id]=x});
   var h='<details class="sfab"><summary>'+ (side==="m"?"Your":"Opponent") +' stratagems — '+esc(det.name)+'</summary><div class="sfablist">';
@@ -14853,7 +14862,7 @@ function sfCond(side,g,fl){var cn=SF.cn[side],rr=[["0","Off"],["1","Ones"],["2",
   sel=function(f,label,opts){return'<label>'+label+'<select data-sfc="'+side+'|'+f+'">'+sfOpts(opts,cn[f])+'</select></label>'},
   ck=function(f,label){return'<label class="sfx"><input class="sfck" type="checkbox" data-sfc="'+side+'|'+f+'"'+(cn[f]?' checked':'')+'> '+label+'</label>'};
   return'<div class="sfcond">'+sel("rrh","Re-roll hits",rr)+sel("rrw","Re-roll wounds",rr)+sel("inv","Target invulnerable",sv(g.inv))+sel("fnp","Target Feel No Pain",sv(g.fnp))+
-    (fl.half?ck("half","Within half range (Rapid Fire / Melta)"):"")+(fl.lance?ck("charge","Charged this turn (Lance)"):"")+(fl.heavy?ck("stat","Stationary (Heavy, +1 to hit)"):"")+(fl.ranged?ck("cover","Target in cover (+1 to save)"):"")+'</div>'}
+    (fl.half?ck("half","Within half range (Rapid Fire / Melta)"):"")+(fl.lance?ck("charge","Charged this turn (Lance)"):"")+(fl.heavy?ck("stat","Stationary (Heavy, +1 to hit)"):"")+(fl.ranged?ck("cover","Target in cover (−1 to hit)"):"")+'</div>'}
 function sfBlock(title,res,g,side){var h='<h3>'+esc(title)+'</h3>';
   if(!res.rows.length)return h+'<p class="gsm">No weapons found.</p>';
   h+=sfCond(side,g,res.fl);
@@ -14901,7 +14910,7 @@ function sfmInit(){var g=$("gOpp");g.innerHTML='<option value="">None</option>'+
   g.addEventListener("change",function(){UI.opFac=g.value||null;SF.ou=null;SF.om=null});
   document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-sfm]");if(!b)return;ev.preventDefault();ev.stopPropagation();SF.id=b.dataset.sfm;SF.mp=0;SF.off={};SF.cn.o.inv="auto";SF.cn.o.fnp="auto";sfmRender()},true);
   $("ov").addEventListener("change",function(ev){var t=ev.target;
-    if(t.dataset.sfarmy!==undefined){UI.opFac=t.value||null;SF.ou=null;SF.om=null;SF.oe=null;SF.op=0;SF.off={};SF.det.o=null;SF.leader.o=null;SF.strat.o={};SF.strat.m={};SF.levers={};SF.leverCache={};SF.cn.m.inv="auto";SF.cn.m.fnp="auto";g.value=t.value;sfmRender()}
+    if(t.dataset.sfarmy!==undefined){UI.opFac=t.value||null;SF.ou=null;SF.om=null;SF.oe=null;SF.op=0;SF.off={};SF.det.o=null;SF.leader.o=null;SF.levers={};SF.leverCache={};SF.cn.m.inv="auto";SF.cn.m.fnp="auto";g.value=t.value;sfmRender()}
     else if(t.dataset.sfou!==undefined){SF.ou=t.value||null;SF.om=null;SF.oe=null;SF.op=0;SF.off={};SF.leader.o=null;SF.strat.o={};SF.levers={};SF.leverCache={};SF.cn.m.inv="auto";SF.cn.m.fnp="auto";sfmRender()}
     else if(t.dataset.sfom!==undefined){SF.om=+t.value;sfmRender()}
     else if(t.dataset.sfmp!==undefined){SF.mp=+t.value;sfmRender()}
