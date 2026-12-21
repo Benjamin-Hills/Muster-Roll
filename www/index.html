@@ -14732,6 +14732,17 @@ function sfAttached(side,key){
     .map(function(k){return SFC.u[k]&&SFC.u[k].id}).filter(Boolean);
 }
 function sfRawById(id,factionId){var u=factionId?SFC.ds.units.getInFaction(id,factionId):SFC.ds.units.getAny(id);return u&&u.raw||null}
+function sfGroupModelCount(side,key,fallback){
+  if(side==="o"){
+    var body=SF.ou&&I.unit[SF.ou],bodySizes=body?sizes(body):[],bodyCount=bodySizes.indexOf(SF.om)>=0?SF.om:(bodySizes[0]||0);
+    var leader=SF.leader.o&&I.unit[SF.leader.o],leaderCount=leader?(sizes(leader)[0]||1):0;
+    return bodyCount+leaderCount||fallback;
+  }
+  var es=SF.myEntries||[],entry=es.filter(function(x){return x.u.key===key})[0];if(!entry)return fallback;
+  var base=entry.e.att!=null?es.filter(function(x){return x.e.id===entry.e.att})[0]:entry;if(!base)return fallback;
+  var total=es.filter(function(x){return x.e.id===base.e.id||x.e.att===base.e.id}).reduce(function(n,x){return n+(Number(x.e.models)||0)},0);
+  return total||fallback;
+}
 function sfRawKeywords(raw){
   return[...(raw&&raw.keywords||[]),...(raw&&raw.faction_keywords||[])].map(function(x){return String(x).toLowerCase()});
 }
@@ -14755,7 +14766,7 @@ function sfGetLevers(side,perspective,key,phase){
   sfWeps(sfControlEntries(side,key)).forEach(function(w){(w.p||[]).forEach(function(p,i){weaponProfiles.push({weaponId:w.id,profileIndex:i})})});
   var input={unitId:raw.id,factionId:raw.faction_id,attachedUnitIds:attached,
     detachmentId:sfDetId(side)||undefined,optedInStratagemIds:sfStratIds(side),weaponProfiles:weaponProfiles};
-  var ctx={phase:phase,attackerAttached:attached.length>0,armyFaction:raw.faction_id};
+  var ctx={phase:phase,attackerAttached:attached.length>0,targetAttached:attached.length>0,attackerModelCount:sfGroupModelCount(side,key,1),targetModelCount:sfGroupModelCount(side,key,1),armyFaction:raw.faction_id,targetArmyFaction:raw.faction_id};
   return perspective==="attacker"?SFC.ds.stackableBuffsFor(input,ctx):SFC.ds.defensiveLeversFor(input,ctx);
 }
 function sfCollectLevers(side,perspective,key){
@@ -14843,7 +14854,7 @@ function sfProf(c,p,g,cn,mel,wid,pi,ownerKey,ownerModels,side){
   var context={phase:phase,withinHalfRange:!!cn.half,attackerStationary:!!cn.stat,attackerCharged:!!cn.charge,targetInCover:!!cn.cover,
     attackerKeywords:ak,attackerModelKeywords:amk,targetKeywords:tk,targetModelKeywords:tmk,attackerMemberKeywords:ak,targetMemberKeywords:tk,
     attackerAttached:attackerAttached.length>0,targetAttached:targetAttached.length>0,
-    attackerModelCount:ownerModels||c,targetModelCount:g.n,armyFaction:rawA&&rawA.faction_id,targetArmyFaction:rawT.faction_id,
+    attackerModelCount:sfGroupModelCount(side,ownerKey,ownerModels||c),targetModelCount:sfGroupModelCount(targetSide,SF._targetKey,g.n),armyFaction:rawA&&rawA.faction_id,targetArmyFaction:rawT.faction_id,
     attackerUnitId:rawA&&rawA.id,targetUnitId:rawT.id};
   SF._phase=phase;
   if(rawA){
