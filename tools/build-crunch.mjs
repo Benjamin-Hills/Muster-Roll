@@ -9,7 +9,7 @@ globalThis.MusterCrunch={crunch,createDataset(raw){return new Dataset(raw)}};
 `;
 fs.writeFileSync("cr-entry.js", entry);
 const stub = { name: "stub-embedded-data", setup(b) {
-  b.onResolve({ filter: /data\\/bundle\\.generated\\.js$/ }, () => ({ path: "embedded-data-stub", namespace: "stub" }));
+  b.onResolve({ filter: /bundle[.]generated[.]js$/ }, () => ({ path: "embedded-data-stub", namespace: "stub" }));
   b.onLoad({ filter: /.*/, namespace: "stub" }, () => ({ contents: "export const RAW_DATA = {};", loader: "js" }));
 } };
 const r = await build({ entryPoints: ["cr-entry.js"], bundle: true, minify: true, format: "iife", write: false, logLevel: "error", plugins: [stub] });
