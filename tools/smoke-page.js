@@ -23,7 +23,6 @@ function runSmoke() {
       D.fam[f].units.slice(0, 4).forEach(k => { add(k); n++; });
       document.getElementById("exp").hidden = true; els.expBtn.l.click();
       if (!/\n/.test(els.expTxt.value)) throw new Error("empty export for " + f);
-      els.clrBtn.l.click();
     }
   } catch (e) { console.log("SMOKE FAILED:", e.stack.split("\n").slice(0, 4).join(" | ")); process.exit(1); }
   console.log(`SMOKE OK: ${Object.keys(D.fam).length} factions, ${n} units added`);
