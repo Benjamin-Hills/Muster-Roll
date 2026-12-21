@@ -71,6 +71,8 @@ function runSalvoSmoke() {
       change({ sflever: dependent[1] }, "", true);
       if (els.ov.innerHTML.includes('value="adepta-sororitas:canoness"')) change({ sfleader: "1" }, "adepta-sororitas:canoness");
       const strat = "righteous-vengeance-hallowed-martyrs-adepta-sororitas";
+      if (!els.ov.innerHTML.includes('data-sfcp="o"')) throw new Error("Opponent CP budget control did not render");
+      change({ sfcp: "o" }, "1");
       if (els.ov.innerHTML.includes('data-sfstrat="o|' + strat + '"')) change({ sfstrat: "o|" + strat }, "", true);
       const lever = /data-sflever="([^"]*divine-deliverance[^"]*)"/.exec(els.ov.innerHTML);
       if (lever) change({ sflever: lever[1] }, "", true);
