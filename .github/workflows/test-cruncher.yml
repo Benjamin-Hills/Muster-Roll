@@ -5,7 +5,7 @@ on:
     branches: [feature/salvo-cruncher-integration]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   verify:
@@ -17,3 +17,14 @@ jobs:
           node-version: 24
       - name: Rebuild the 40KDC data and cruncher bundle
         run: bash tools/update-data.sh latest
+      - name: Commit generated cruncher and data on the feature branch
+        run: |
+          if git diff --quiet -- www; then
+            echo "Generated files are already current."
+          else
+            git config user.name "muster-roll-bot"
+            git config user.email "muster-roll-bot@users.noreply.github.com"
+            git add www/index.html www/crunch.json www/data.json www/loadouts.json www/data-version.json
+            git commit -m "Build Spoon Feed Me 40KDC cruncher"
+            git push
+          fi
