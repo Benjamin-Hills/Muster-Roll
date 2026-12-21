@@ -72,10 +72,9 @@ outer: for (const detachment of CR.raw.detachments) {
     for (const unit of CR.raw.units) {
       if (unit.faction_id !== detachment.faction_id) continue;
       const input = { unitId: unit.id, factionId: unit.faction_id, detachmentId: detachment.id };
-      const eligible = crunchDataset.eligibleAbilities(input, { phase, armyFaction: unit.faction_id });
-      if (!eligible.some(x => x.source?.kind === "detachment-stratagem" && x.source.stratagemId === stratagemId)) continue;
       const optedIn = crunchDataset.buffsFor({ ...input, optedInStratagemIds: [stratagemId] }, { phase, armyFaction: unit.faction_id });
       if (!Array.isArray(optedIn)) throw new Error("Selected Stratagem did not resolve to buffs");
+      if (!optedIn.some(x => x.source?.abilityKind === "detachment-stratagem" && x.source.abilityId === stratagem.ability_id)) continue;
       stratagemCheck = { detachment: detachment.id, stratagem: stratagemId, phase, buffCount: optedIn.length };
       break outer;
     }
