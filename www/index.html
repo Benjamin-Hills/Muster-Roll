@@ -14697,7 +14697,7 @@ function sfCrunchData(done){
   if(SFCpromise){return SFCpromise.then(done)}
   SFCpromise=fetch("crunch.json").then(function(r){if(!r.ok)throw new Error("Could not load crunch data ("+r.status+")");return r.json()})
     .then(function(d){d.ds=window.MusterCrunch.createDataset(d.raw);SFC=d;return d}).catch(function(e){SFCpromise=null;throw e});
-  SFCpromise.then(done);
+  return SFCpromise.then(done);
 }
 function sfManualBuff(label,contribution){return{source:{kind:"manual",label:label},contribution:contribution}}
 function sfDetId(side){
