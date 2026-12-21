@@ -44,7 +44,7 @@ Lists are saved on the device only. In the menu choose **Backup and sharing** to
 
 Each list on the front page has a **Share** button. A share link opens the web app and adds the list to its saved lists. To move a list into the installed Android app, save the list file, then open **Backup and sharing** in the app and choose that file. The phone's **Send...** option shares the link.
 
-A share link contains the army list itself, not your GitHub name or email. Anyone who has the link can read the list, so only share it with people you trust.
+The encoded list data does not include your email or profile name. The public link uses this repository's GitHub Pages address, which includes the repository owner's GitHub username. Anyone who has the link can read the list, so only share it with people you trust.
 
 Use **Report a problem** in the menu or About page to open a pre-filled GitHub issue. Submitting an issue uses your GitHub account, so your account name may be visible on the issue.
 
