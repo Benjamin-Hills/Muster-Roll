@@ -14755,7 +14755,7 @@ function sfCollectLevers(side,perspective,key){
     var r;try{r=sfGetLevers(side,perspective,key,phase)}catch(x){r={buffs:[],groups:[]}}
     (r.buffs||[]).forEach(function(b){
       if(b.source&&b.source.abilityKind==="detachment-stratagem")return;
-      if(b.raisesCap||b.requiresOption||b.excludesOption)return;
+      if(b.raisesCap)return;
       if(!all.some(function(x){return x.id===b.id}))all.push(b);
     });
     (r.groups||[]).forEach(function(g){if(!groups.some(function(x){return x.id===g.id}))groups.push(g)});
@@ -14770,7 +14770,7 @@ function sfLeverControls(side,perspective,key,label){
   if(!items.length)return"";
   var h='<details class="sfab"><summary>'+esc(label)+' — '+(perspective==="attacker"?"attack abilities":"defensive abilities")+'</summary><div class="sfablist">';
   items.forEach(function(b){
-    var disabled=b.requiresLever&&!selected[b.requiresLever];
+    var disabled=(b.requiresLever&&!selected[b.requiresLever])||(b.requiresOption&&!selected[b.requiresOption])||(b.excludesOption&&selected[b.excludesOption]);
     h+='<label><input type="checkbox" data-sflever="'+esc(side+"|"+perspective+"|"+key+"|"+b.id)+'"'+(selected[b.id]?' checked':'')+(disabled?' disabled':'')+'> '+esc(b.label)+(b.cost&&b.cost.cp?' <span class="gsm">('+b.cost.cp+' CP)</span>':'')+'</label>';
   });
   return h+'</div></details>';
@@ -14924,10 +14924,21 @@ function sfmInit(){var g=$("gOpp");g.innerHTML='<option value="">None</option>'+
     else if(t.dataset.sflever!==undefined){var lv=t.dataset.sflever.split("|"),lk=sfLeverKey(lv[0],lv[1],lv[2]),cache=SF.leverCache[lk]||{buffs:[],groups:[]},chosen=SF.levers[lk]||(SF.levers[lk]={}),item=cache.buffs.filter(function(x){return x.id===lv[3]})[0],allowed=true;
       if(t.checked&&item){
         if(item.requiresLever&&!chosen[item.requiresLever])allowed=false;
+        if(item.requiresOption&&!chosen[item.requiresOption])allowed=false;
+        if(item.excludesOption&&chosen[item.excludesOption])allowed=false;
+        if(cache.buffs.some(function(x){return chosen[x.id]&&x.excludesOption===item.id}))allowed=false;
         var gids=[...(item.group?[item.group]:[]),...(item.groups||[])];
-        gids.forEach(function(gid){var gr=cache.groups.filter(function(x){return x.id===gid})[0];if(!gr)return;var count=cache.buffs.filter(function(x){return x.id!==item.id&&chosen[x.id]&&([...(x.group?[x.group]:[]),...(x.groups||[])].indexOf(gid)>=0)}).length;if(count>=(gr.maxActivations||1))allowed=false});
+        gids.forEach(function(gid){
+          var gr=cache.groups.filter(function(x){return x.id===gid})[0];if(!gr)return;
+          var existing=cache.buffs.filter(function(x){return x.id!==item.id&&chosen[x.id]&&([...(x.group?[x.group]:[]),...(x.groups||[])].indexOf(gid)>=0)});
+          var max=gr.maxActivations||1;
+          if(existing.length>=max){if(max===1)existing.forEach(function(x){delete chosen[x.id]});else allowed=false}
+        });
       }
-      if(allowed){if(t.checked)chosen[lv[3]]=true;else delete chosen[lv[3]]}else{t.checked=false}
+      if(allowed){
+        if(t.checked)chosen[lv[3]]=true;else delete chosen[lv[3]];
+        if(!t.checked)cache.buffs.forEach(function(x){if(x.requiresLever===lv[3]||x.requiresOption===lv[3])delete chosen[x.id]});
+      }else{t.checked=false}
       sfmRender()}
     else if(t.dataset.sfc!==undefined){var q=t.dataset.sfc.split("|");SF.cn[q[0]][q[1]]=t.type==="checkbox"?t.checked:(q[1]==="inv"||q[1]==="fnp"?t.value:+t.value);sfmRender()}
     else if(t.dataset.sfw!==undefined){if(t.checked)delete SF.off[t.dataset.sfw];else SF.off[t.dataset.sfw]=1;sfmRender()}});
