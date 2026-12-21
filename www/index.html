@@ -1417,7 +1417,7 @@ function sfWeps(es){var o=[];es.forEach(function(e){var lo=null;try{lo=loadoutOf
 var SFC=null,SFCpromise=null;
 function sfCrunchData(done){
   if(SFC){done();return}
-  if(SFCpromise){SFCpromise.then(done);return}
+  if(SFCpromise){return SFCpromise.then(done)}
   SFCpromise=fetch("crunch.json").then(function(r){if(!r.ok)throw new Error("Could not load crunch data ("+r.status+")");return r.json()})
     .then(function(d){SFC=d;return d}).catch(function(e){SFCpromise=null;throw e});
   SFCpromise.then(done);
