@@ -449,7 +449,7 @@ select,input[type=search],.entry .ctl select,.dsec .ctl label select{min-height:
 
   <section class="page pg" id="pBackup" hidden>
     <h2>Backup and sharing</h2>
-    <p>Your lists are saved on this device only. Make a backup before changing phones or clearing browser data. You can also send individual lists to your team.</p>
+    <p>Your lists are saved on this device only. Make a backup before changing phones or clearing browser data. You can also send individual lists to your team. Share links contain the army list, not your GitHub name or email, but anyone with the link can read it.</p>
     <section class="card"><h2>Back up all lists</h2>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="bkSave">Save backup file</button><button class="btn alt" id="bkCopy">Copy backup text</button></div>
       <span class="chip" id="bkMsg" hidden></span>
@@ -1215,21 +1215,26 @@ function b64e(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-")
 function b64d(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return decodeURIComponent(escape(atob(s)))}
 function packLists(cs){return JSON.stringify({app:"spoon-rack",v:1,data:D&&D.meta?D.meta.pkg:"",lists:cs.map(function(c){return{name:c.name,fac:c.fac,L:c.L}})})}
 function cleanList(c){
-  if(!c||typeof c.name!=="string"||!c.L||typeof c.L!=="object"||typeof c.fac!=="string"||!D.fam[c.fac])return null;
+  if(!c||typeof c.name!=="string"||!c.L||typeof c.L!=="object"||Array.isArray(c.L)||typeof c.fac!=="string"||!D.fam[c.fac])return null;
   var L;try{L=JSON.parse(JSON.stringify(c.L))}catch(e){return null}
   if(!Array.isArray(L.units)||!Array.isArray(L.dets))return null;
   L.dets=L.dets.filter(function(id){return typeof id==="string"&&!!I.det[id]});
   if(L.disp&&!I.disp[L.disp])L.disp="";
-  var seenIds={};
+  var seenIds={},originalUnits=L.units.length;
   L.units=L.units.filter(function(e){if(!e||typeof e.key!=="string"||!I.unit[e.key]||!Number.isInteger(e.id)||e.id<1||seenIds[e.id])return false;seenIds[e.id]=true;return true});
+  if(originalUnits>0&&L.units.length===0)return null;
   if(!LIM[L.size])L.size="strike-force";
   L.units.forEach(function(e){
     var u=I.unit[e.key],sz=sizes(u);
     if(sz.length&&sz.indexOf(e.models)<0)e.models=sz[0];
     if(e.enh&&!I.enh[e.enh])e.enh=null;
-    if(e.att!=null&&!L.units.some(function(x){return x.id===e.att}))e.att=null;
+    if(e.ch&&typeof e.ch==="object"){
+      var valid={};groupsOf(u).forEach(function(g){valid[g.id]=g.opts});
+      Object.keys(e.ch).forEach(function(g){if(!valid[g]||valid[g].indexOf(e.ch[g])<0)delete e.ch[g]});
+    }else if(e.ch!=null)delete e.ch;
     e.msg="";
   });
+  L.units.forEach(function(e){if(e.att!=null&&!L.units.some(function(x){return x.id===e.att}))e.att=null});
   var nextId=L.units.reduce(function(m,e){return Math.max(m,e.id||0)},0)+1;
   L.n=Math.max(Number.isInteger(L.n)&&L.n>0?L.n:1,nextId);
   return{name:c.name.slice(0,60)||"Imported list",fac:c.fac,L:L};
@@ -1241,7 +1246,7 @@ function importText(t){
   if(!o||o.app!=="spoon-rack"||!Array.isArray(o.lists))return{n:0,bad:0,err:"That is not a Spoon Rack backup."};
   var n=0,bad=0;
   o.lists.forEach(function(x){
-    var c=cleanList(x);if(!c){bad++;return}
+    var c;try{c=cleanList(x)}catch(e){c=null}if(!c){bad++;return}
     var base=c.name,k=1;
     while(S.saved.some(function(s){return s.name===c.name&&s.fac===c.fac}))c.name=base+" ("+(++k)+")";
     S.saved.push({id:S.n++,name:c.name,fac:c.fac,L:c.L,ts:Date.now()+n});n++;
@@ -1259,15 +1264,16 @@ function saveFile(name,content){
   try{var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([content],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},700);return true}
   catch(e){return false}
 }
-function copyText(t,msgEl){
+function copyText(t,msgEl,fieldId){
   var ok=function(){msgEl.textContent="Copied to clipboard.";msgEl.hidden=false};
-  var no=function(){msgEl.textContent="Could not copy automatically. Select and copy the text instead.";msgEl.hidden=false};
-  try{navigator.clipboard.writeText(t).then(ok,no)}catch(e){no()}
+  var no=function(){var f=fieldId&&$(fieldId);if(f){f.value=t;f.focus();f.select();msgEl.textContent="Select and copy the text below."}else msgEl.textContent="Could not copy automatically. Try saving a file instead.";msgEl.hidden=false};
+  try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,no);else no()}catch(e){no()}
 }
 function dlgShare(id){
   var c=S.saved.filter(function(x){return x.id===id})[0];if(!c)return;
   var canShare=!!(navigator.share||(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Share));
-  dlg('<h2>Share "'+esc(c.name)+'"</h2><p>Send the link or file to a teammate. Opening the link in the web app adds a copy to their lists.</p>'+
+  dlg('<h2>Share "'+esc(c.name)+'"</h2><p>Send the link or file to a teammate. Opening the link in the web app adds a copy to their lists. The link contains the list, not your name or email, but anyone with it can read the list.</p>'+
+    '<textarea id="shUrl" aria-label="Share link" readonly style="min-height:76px"></textarea>'+
     '<div class="dlgrow" style="flex-wrap:wrap"><button class="btn" data-act="shlink" data-id="'+id+'">Copy link</button><button class="btn alt" data-act="shfile" data-id="'+id+'">Save file</button>'+(canShare?'<button class="btn alt" data-act="shnat" data-id="'+id+'">Send...</button>':"")+'</div>'+
     '<span class="chip" id="shMsg" hidden></span><div class="dlgrow"><button class="btn alt" data-close>Close</button></div>');
 }
@@ -1278,6 +1284,16 @@ function reportUrl(){
 }
 function setReportLinks(){var u=reportUrl(),a=$("reportLink"),b=$("reportLink2");if(a)a.href=u;if(b)b.href=u}
 
+function receiveShareHash(){
+  var h=location.hash;
+  if(!/^#list=/.test(h))return;
+  var r=importText(h);
+  try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
+  go("home");renderHome();
+  var msg=r.err?esc(r.err):"Added "+r.n+" list"+(r.n===1?"":"s")+(r.bad?"; skipped "+r.bad+" unsupported list"+(r.bad===1?"":"s"):"")+".";
+  dlg('<h2>Shared list</h2><p style="margin:0">'+msg+'</p><div class="dlgrow"><button class="btn" data-close>OK</button></div>');
+}
+
 function createList(name,fac){var c={id:S.n++,name:(name||"").trim()||"New list",fac:fac,L:{size:"strike-force",dets:[],disp:"",units:[],n:1},ts:Date.now()};S.saved.push(c);UI.lastFac=fac;save();return c}
 function dlgAct(b){var a=b.dataset.act,id=+b.dataset.id,nm=$("dName")?$("dName").value:"";
   if(a==="create"){var fac=$("dFac").value;if(!fac)return;var c=createList(nm,fac);closeDlg();openList(c.id)}
@@ -1285,7 +1301,7 @@ function dlgAct(b){var a=b.dataset.act,id=+b.dataset.id,nm=$("dName")?$("dName")
   else if(a==="clear"){list().units=[];closeDlg();renderAll()}
   else if(a==="shlink"||a==="shfile"||a==="shnat"){
     var sc=S.saved.filter(function(x){return x.id===id})[0],m=$("shMsg");if(!sc)return;
-    if(a==="shlink")copyText(shareUrl(sc),m);
+    if(a==="shlink"){var u=shareUrl(sc),f=$("shUrl");if(f)f.value=u;copyText(u,m,"shUrl")};
     else if(a==="shfile"){m.textContent=saveFile((sc.name.replace(/[^\w -]/g,"")||"list")+".spoonrack.json",packLists([sc]))?"File saved.":"Could not save a file here. Try Copy link.";m.hidden=false}
     else{
       var url=shareUrl(sc),payload={title:"Spoon Rack list: "+sc.name,text:"Open this in The Spoon Rack to add my list.",url:url};
@@ -1488,7 +1504,7 @@ function bind(){
   on("dataHome","click",function(){go("home")});on("aboutLink","click",function(){go("about")});on("aboutHome","click",function(){go("home")});
   on("bkHome","click",function(){go("home")});
   on("bkSave","click",function(){var m=$("bkMsg");m.textContent=S.saved.length?(saveFile("spoon-rack-backup.json",packLists(S.saved))?"Backup file saved.":"Could not save a file here. Use Copy backup text."):"No lists to back up yet.";m.hidden=false});
-  on("bkCopy","click",function(){if(!S.saved.length){$("bkMsg").textContent="No lists to back up yet.";$("bkMsg").hidden=false;return}copyText(packLists(S.saved),$("bkMsg"))});
+  on("bkCopy","click",function(){if(!S.saved.length){$("bkMsg").textContent="No lists to back up yet.";$("bkMsg").hidden=false;return}copyText(packLists(S.saved),$("bkMsg"),"bkTxt")});
   on("bkImport","click",function(){var r=importText($("bkTxt").value),m=$("bkImpMsg");m.textContent=r.err||("Added "+r.n+" list"+(r.n===1?"":"s")+(r.bad?"; skipped "+r.bad+" that this data version cannot open":"")+".");m.hidden=false;if(r.n){$("bkTxt").value="";renderHome()}});
   on("bkFile","change",function(){var f=this.files&&this.files[0];if(!f)return;var fr=new FileReader();fr.onload=function(){$("bkTxt").value=String(fr.result||"");$("bkImport").click()};fr.onerror=function(){$("bkImpMsg").textContent="Could not read that file.";$("bkImpMsg").hidden=false};fr.readAsText(f);this.value=""});
   on("menuBtn","click",function(){setReportLinks()});
@@ -1646,8 +1662,7 @@ Promise.all([
       if(e.enh&&!I.enh[e.enh])e.enh=null;if(e.att!=null&&!L.units.some(function(x){return x.id===e.att}))e.att=null;e.msg="";
       if(e.ch){var ok={};groupsOf(u).forEach(function(x){ok[x.id]=x.opts});Object.keys(e.ch).forEach(function(g){if(!ok[g]||ok[g].indexOf(e.ch[g])<0)delete e.ch[g]})}})});
   S.cur=null;S.fac=null;
-  bind();sfmInit();go("home");
-  try{if(/^#list=/.test(location.hash)){var ir=importText(location.hash);history.replaceState(null,"",location.pathname+location.search);renderHome();dlg("<h2>Shared list</h2><p style=\"margin:0\">"+(ir.err?esc(ir.err):ir.n?"Added "+ir.n+" list"+(ir.n===1?"":"s")+" to My lists.":"This list could not be opened with the current game data. Check for a data update first.")+(ir.bad?" Skipped "+ir.bad+" incompatible list(s).":"")+"</p><div class=\"dlgrow\"><button class=\"btn\" data-close>OK</button></div>")}}catch(x){}
+  bind();sfmInit();go("home");window.addEventListener("hashchange",receiveShareHash);receiveShareHash();
   try{window.MusterTest={create:function(n,f){var c=createList(n,f);openList(c.id);return c.id},dbg:function(){var e=list().units[0],lo=loadoutOf(e);return JSON.stringify({pick:e.pick,groups:lo.groups,counts:Array.from(lo.counts)})}}}catch(x){}
 }).catch(function(e){$("lib").innerHTML='<div class="empty">Could not load the dataset ('+esc(e&&e.message)+').</div>'});
 })();
