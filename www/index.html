@@ -14871,7 +14871,7 @@ function sfmRender(){var rs=GRS[SF.id];if(!rs)return;if(!SFC){dlg("<h2>Spoon fee
   var myList=null;try{myList=list()}catch(x){}
   SF.det.m=myList&&myList.L&&myList.L.dets&&myList.L.dets.length?myList.L.dets[0]:null;
   var h='<h2>Spoon feed me</h2><p class="gsm">'+esc(rs.map(function(r){return r.u.n}).join(" + "))+': '+sfStat(mg)+'</p>'+sfProfSel("sfmp","Your defending model",my.u,mp);
-  h+='<p class="gsm">Your detachment: <b>'+esc(sfDetachmentName("m"))+'</b></p>'+sfStratControls("m");
+  h+='<p class="gsm">Your detachment: <b>'+esc(sfDetachmentName("m"))+'</b></p>';
   h+='<div class="field"><label for="sfArmy">Opponent army</label><select id="sfArmy" data-sfarmy="1"><option value="">Choose an army</option>'+facOptions(fac)+'</select></div>';
   if(fac)h+=sfDetachmentControls(fac);
   var us=[];if(fac)us=D.fam[fac].units.filter(function(k){return I.unit[k]}).sort(function(x,y){return I.unit[x].n.localeCompare(I.unit[y].n)});
@@ -14888,7 +14888,7 @@ function sfmRender(){var rs=GRS[SF.id];if(!rs)return;if(!SFC){dlg("<h2>Spoon fee
     if(!SF.oe||SF.oe.key!==ou.key||SF.oe.models!==om){SF.oe={id:-1,key:ou.key,models:om,pick:{},ch:{},enh:null,att:null,war:false};SF.off={}}
     oe=SF.oe}
   if(oe){
-    h+=sfUnitAbilityControls("m",rs)+sfLeverControls("o","attacker",ou.key,ou.n)+sfLeverControls("o","defender",ou.key,ou.n);
+    h+=sfStratControls("m")+sfUnitAbilityControls("m",rs)+sfLeverControls("o","attacker",ou.key,ou.n)+sfLeverControls("o","defender",ou.key,ou.n);
     if(SF.leader.o){var selectedLeader=I.unit[SF.leader.o];if(selectedLeader)h+=sfLeverControls("o","attacker",SF.leader.o,selectedLeader.n)+sfLeverControls("o","defender",SF.leader.o,selectedLeader.n)}
     var op=SF.op<ou.pr.length?SF.op:0,og=sfTgt(ou,oe,op),lo=null;try{lo=loadoutOf(oe)}catch(x){}
     h+=sfProfSel("sfop","Opponent defending model",ou,op);
@@ -14901,8 +14901,8 @@ function sfmInit(){var g=$("gOpp");g.innerHTML='<option value="">None</option>'+
   g.addEventListener("change",function(){UI.opFac=g.value||null;SF.ou=null;SF.om=null});
   document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-sfm]");if(!b)return;ev.preventDefault();ev.stopPropagation();SF.id=b.dataset.sfm;SF.mp=0;SF.off={};SF.cn.o.inv="auto";SF.cn.o.fnp="auto";sfmRender()},true);
   $("ov").addEventListener("change",function(ev){var t=ev.target;
-    if(t.dataset.sfarmy!==undefined){UI.opFac=t.value||null;SF.ou=null;SF.om=null;SF.oe=null;SF.op=0;SF.off={};SF.det.o=null;SF.leader.o=null;SF.strat.o={};SF.levers={};SF.leverCache={};SF.cn.m.inv="auto";SF.cn.m.fnp="auto";g.value=t.value;sfmRender()}
-    else if(t.dataset.sfou!==undefined){SF.ou=t.value||null;SF.om=null;SF.oe=null;SF.op=0;SF.off={};SF.leader.o=null;SF.levers={};SF.leverCache={};SF.cn.m.inv="auto";SF.cn.m.fnp="auto";sfmRender()}
+    if(t.dataset.sfarmy!==undefined){UI.opFac=t.value||null;SF.ou=null;SF.om=null;SF.oe=null;SF.op=0;SF.off={};SF.det.o=null;SF.leader.o=null;SF.strat.o={};SF.strat.m={};SF.levers={};SF.leverCache={};SF.cn.m.inv="auto";SF.cn.m.fnp="auto";g.value=t.value;sfmRender()}
+    else if(t.dataset.sfou!==undefined){SF.ou=t.value||null;SF.om=null;SF.oe=null;SF.op=0;SF.off={};SF.leader.o=null;SF.strat.o={};SF.levers={};SF.leverCache={};SF.cn.m.inv="auto";SF.cn.m.fnp="auto";sfmRender()}
     else if(t.dataset.sfom!==undefined){SF.om=+t.value;sfmRender()}
     else if(t.dataset.sfmp!==undefined){SF.mp=+t.value;sfmRender()}
     else if(t.dataset.sfop!==undefined){SF.op=+t.value;sfmRender()}
