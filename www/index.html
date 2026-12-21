@@ -1410,7 +1410,7 @@ function sfCn(){return{half:false,charge:false,stat:false,cover:false,rrh:0,rrw:
 function sfEff(g,cn){var o={};Object.keys(g).forEach(function(k){o[k]=g[k]});
   if(cn.inv!=="auto")o.inv=+cn.inv;if(cn.fnp!=="auto")o.fnp=+cn.fnp;return o}
 function sfWeps(es){var o=[];es.forEach(function(e){var lo=null;try{lo=loadoutOf(e)}catch(x){}if(!lo)return;var u=I.unit[e.key];
-  lo.counts.forEach(function(n,id){var k=u&&wkeyOf(u,id),w=k&&I.weap[k];if(w&&n>0)o.push({n:w.n,t:w.t,c:n,p:w.p,id:k})})});return o}
+  lo.counts.forEach(function(n,id){var k=u&&wkeyOf(u,id),w=k&&I.weap[k];if(w&&n>0)o.push({n:w.n,t:w.t,c:n,p:w.p,id:k,ownerKey:e.key})})});return o}
 /* One weapon profile against one target. A D6 of attacks counts as 3 (see dva).
    Re-rolls: dice showing 1..N that failed are re-rolled (N=6 means every failed die). They happen before modifiers, and a re-rolled 6 is still a critical. */
 /* Spoon Feed Me uses the same 40KDC crunch() engine bundled for Salvo. */
@@ -1419,11 +1419,11 @@ function sfCrunchData(done){
   if(SFC){done();return}
   if(SFCpromise){return SFCpromise.then(done)}
   SFCpromise=fetch("crunch.json").then(function(r){if(!r.ok)throw new Error("Could not load crunch data ("+r.status+")");return r.json()})
-    .then(function(d){SFC=d;return d}).catch(function(e){SFCpromise=null;throw e});
+    .then(function(d){d.ds=window.MusterCrunch.createDataset(d.raw);SFC=d;return d}).catch(function(e){SFCpromise=null;throw e});
   SFCpromise.then(done);
 }
 function sfManualBuff(label,contribution){return{source:{kind:"manual",label:label},contribution:contribution}}
-function sfProf(c,p,g,cn,mel,wid,pi){
+function sfProf(c,p,g,cn,mel,wid,pi,ownerKey){
   if(!SFC||!window.MusterCrunch)throw new Error("The 40KDC cruncher is not ready");
   var rawW=SFC.w[wid],rawT=SFC.u[SF._targetKey];
   if(!rawW||!rawT||!rawW.profiles[pi])throw new Error("Missing 40KDC profile data for "+wid+" / "+SF._targetKey);
@@ -1436,15 +1436,28 @@ function sfProf(c,p,g,cn,mel,wid,pi){
   if(+cn.rrh)buffs.push(sfManualBuff("Spoon Rack re-roll hits",{type:"reroll",roll:"hit",subset:+cn.rrh===1?"ones":+cn.rrh===2?"ones-and-twos":"all-failures"}));
   if(+cn.rrw)buffs.push(sfManualBuff("Spoon Rack re-roll wounds",{type:"reroll",roll:"wound",subset:+cn.rrw===1?"ones":+cn.rrw===2?"ones-and-twos":"all-failures"}));
   if(g.fnp)buffs.push(sfManualBuff("Target Feel No Pain",{type:"feel-no-pain",threshold:g.fnp}));
-  var context={phase:mel?"fight":"shooting",withinHalfRange:!!cn.half,attackerStationary:!!cn.stat,attackerCharged:!!cn.charge,targetInCover:!!cn.cover};
-  var out=window.MusterCrunch.crunch({attacker:{weapon:rawW,profileIndex:pi},target:{unit:target,profileIndex:0,modelCount:g.n},modelsFiring:c,buffs:buffs,context:context},window.MusterCrunch.mkDataset(SFC.kw));
+  var rawA=SFC.u[ownerKey]||null,ds=SFC.ds,phase=mel?"fight":"shooting";
+  var words=function(u){return[...(u&&u.keywords||[]),...(u&&u.faction_keywords||[])].map(function(x){return String(x).toLowerCase()})};
+  var ak=words(rawA),tk=words(rawT);
+  var context={phase:phase,withinHalfRange:!!cn.half,attackerStationary:!!cn.stat,attackerCharged:!!cn.charge,targetInCover:!!cn.cover,
+    attackerKeywords:ak,attackerModelKeywords:ak,targetKeywords:tk,targetModelKeywords:tk,attackerMemberKeywords:ak,targetMemberKeywords:tk,
+    attackerModelCount:c,targetModelCount:g.n,armyFaction:rawA&&rawA.faction_id,targetArmyFaction:rawT.faction_id};
+  if(rawA){
+    var input={unitId:rawA.id,factionId:rawA.faction_id};
+    try{
+      buffs=buffs.concat(ds.buffsFor(input,context));
+      buffs=buffs.concat(ds.stackableBuffsFor(input,context).buffs.filter(function(x){return x.enabled}).flatMap(function(x){return x.buffs}));
+    }catch(err){console.warn("Spoon Feed Me attacker ability resolver:",err)}
+  }
+  try{buffs=buffs.concat(ds.defensiveBuffsFor({unitId:rawT.id,factionId:rawT.faction_id},context))}catch(err){console.warn("Spoon Feed Me defender ability resolver:",err)}
+  var out=window.MusterCrunch.crunch({attacker:{weapon:rawW,profileIndex:pi},target:{unit:target,profileIndex:0,modelCount:g.n},modelsFiring:c,buffs:buffs,context:context},ds);
   var stage=function(n){var x=out.stages.find(function(s){return s.name===n});return x?x.expected:0};
   return{att:stage("attacks"),fm:(c>1?c+"x ":"")+profile.stats.A,dmg:stage("after-fnp"),sl:stage("models-killed"),uns:stage("unsaved"),
     fl:{half:(profile.keywords||[]).some(function(k){return k.keyword_id==="rapid-fire"||k.keyword_id==="melta"}),lance:(profile.keywords||[]).some(function(k){return k.keyword_id==="lance"}),heavy:!mel&&(profile.keywords||[]).some(function(k){return k.keyword_id==="heavy"}),ranged:!mel}};
 }
 function sfRun(ws,g,side,targetKey,targetProfile){var cn=SF.cn[side],ge=sfEff(g,cn),rows=[],tot={ranged:{d:0,s:0},melee:{d:0,s:0}},fl={half:false,lance:false,heavy:false,ranged:false};
   SF._targetKey=targetKey;SF._targetProfile=targetProfile||0;
-  ws.forEach(function(w){var b=null,mel=w.t==="melee";w.p.forEach(function(p,pi){var r=sfProf(w.c,p,ge,cn,mel,w.id,pi);
+  ws.forEach(function(w){var b=null,mel=w.t==="melee";w.p.forEach(function(p,pi){var r=sfProf(w.c,p,ge,cn,mel,w.id,pi,w.ownerKey);
       Object.keys(r.fl).forEach(function(f){if(r.fl[f])fl[f]=true});if(!b||r.dmg>b.dmg)b=r});
     if(!b)return;b.n=w.n;b.t=w.t;b.k=side+"|"+w.n+"|"+w.t;b.off=!!SF.off[b.k];rows.push(b);
     if(b.off)return;var t=tot[mel?"melee":"ranged"];t.d+=b.dmg;t.s+=b.sl});
@@ -1484,7 +1497,7 @@ function sfmRender(){var rs=GRS[SF.id];if(!rs)return;if(!SFC){dlg("<h2>Spoon fee
     h+='<p class="gsm">'+esc(ou.n)+': '+sfStat(og)+'</p>';
     h+='<details class="sfwg" data-sfwgd="1"'+(SF.wg?' open':'')+'><summary><span>Opponent wargear</span><span class="chev">\u25BE</span></summary>'+
       (lo?'<p class="gsm">'+esc(loSummary(ou,lo,oe.models))+'</p>'+wgSections({u:ou,lo:lo,e:oe},oe)+(oe.msg?'<div class="issue warn">'+esc(oe.msg)+'</div>':""):'<p class="gsm">No wargear options for this unit.</p>')+'</details>';
-    h+=sfBlock("Your unit attacks them",sfRun(sfWeps(mine),og,"m",ou.key,op),og,"m")+sfBlock("They attack your unit",sfRun(sfWeps([oe]),mg,"o",my.u.key,mp),mg,"o")+'<p class="gsm">Calculations use the official 40KDC damage engine. Untick a weapon to leave it out. Weapon keywords and damage rules are resolved by the engine; the selected re-rolls, cover, half range, charge and stationary conditions are applied here. Unit abilities, detachment effects and Stratagem choices are not yet included in this Spoon Feed Me integration.</p>'}
+    h+=sfBlock("Your unit attacks them",sfRun(sfWeps(mine),og,"m",ou.key,op),og,"m")+sfBlock("They attack your unit",sfRun(sfWeps([oe]),mg,"o",my.u.key,mp),mg,"o")+'<p class="gsm">Calculations use the official 40KDC damage engine. Untick a weapon to leave it out. Weapon keywords and damage rules are resolved by the engine; the selected re-rolls, cover, half range, charge and stationary conditions are applied here. The 40KDC ability resolver also applies passive unit effects and default-enabled abilities. Player-activated choices, attached leaders, detachment selections and Stratagems still need their own controls here.</p>'}
   h+='<div class="dlgrow"><button class="btn" data-close="1">Close</button></div>';dlg(h);ovE.scrollTop=sc}
 function sfmInit(){var g=$("gOpp");g.innerHTML='<option value="">None</option>'+facOptions(UI.opFac);
   g.addEventListener("change",function(){UI.opFac=g.value||null;SF.ou=null;SF.om=null});
