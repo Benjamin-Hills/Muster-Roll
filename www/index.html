@@ -1468,7 +1468,7 @@ function sfCond(side,g,fl){var cn=SF.cn[side],rr=[["0","Off"],["1","Ones"],["2",
   sel=function(f,label,opts){return'<label>'+label+'<select data-sfc="'+side+'|'+f+'">'+sfOpts(opts,cn[f])+'</select></label>'},
   ck=function(f,label){return'<label class="sfx"><input class="sfck" type="checkbox" data-sfc="'+side+'|'+f+'"'+(cn[f]?' checked':'')+'> '+label+'</label>'};
   return'<div class="sfcond">'+sel("rrh","Re-roll hits",rr)+sel("rrw","Re-roll wounds",rr)+sel("inv","Target invulnerable",sv(g.inv))+sel("fnp","Target Feel No Pain",sv(g.fnp))+
-    (fl.half?ck("half","Within half range (Rapid Fire / Melta)"):"")+(fl.lance?ck("charge","Charged this turn (Lance)"):"")+(fl.heavy?ck("stat","Stationary (Heavy, +1 to hit)"):"")+(fl.ranged?ck("cover","Target in cover (\u22121 to hit)"):"")+'</div>'}
+    (fl.half?ck("half","Within half range (Rapid Fire / Melta)"):"")+(fl.lance?ck("charge","Charged this turn (Lance)"):"")+(fl.heavy?ck("stat","Stationary (Heavy, +1 to hit)"):"")+(fl.ranged?ck("cover","Target in cover (+1 to save)"):"")+'</div>'}
 function sfBlock(title,res,g,side){var h='<h3>'+esc(title)+'</h3>';
   if(!res.rows.length)return h+'<p class="gsm">No weapons found.</p>';
   h+=sfCond(side,g,res.fl);
