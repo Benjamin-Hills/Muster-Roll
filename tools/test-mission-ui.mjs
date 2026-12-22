@@ -39,6 +39,9 @@ assert.equal(typeof window.SpoonRackMissionRender, "function", "mission renderer
 assert.equal(typeof element("missionRoot").handlers.click, "function", "mission reference controls must be wired");
 assert.match(index, /id="pTableLayouts" hidden><div id="tableLayoutsHost"><\/div><\/section>/, "table layouts must have a dedicated page host");
 assert.match(index, /if\(p==="table-layouts"\)\$\("tableLayoutsHost"\)\.appendChild\(missionRoot\)/, "navigation must move the existing map renderer into the dedicated page");
+assert.match(index, /data-go="table-layouts">Table layouts<\/button>/, "dropdown must contain a Table Layouts entry");
+assert.match(index, /UI\.page==="table-layouts"\?"table-layouts"/, "navigation must highlight the dedicated Table Layouts destination");
+assert.match(index, /\$\("pTableLayouts"\)\.hidden=p!=="table-layouts"/, "the dedicated page must have its own visibility state");
 assert.match(index, /else if\(v==="table-layouts"\)go\("table-layouts"\)/, "dropdown must route directly to table layouts");
 assert.match(index, /else if\(b\.hasAttribute\("data-home-layouts"\)\)go\("table-layouts"\)/, "dashboard card must route directly to table layouts");
 
