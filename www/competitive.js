@@ -191,6 +191,8 @@ function parseRecord(rec){
    catch(e){p.pick={};warnings.push("Wargear could not be checked for "+p.u.n+"; default wargear was used.")}
   }
  }
+ // Stable unit IDs are needed for the app’s attached-unit references.
+ parsed.forEach(function(p,i){p.id=i+1});
  // Resolve attached leaders/support units against their Bodyguard in the same attached-unit group.
  parsed.forEach(function(p){
   if(p.role==="leader"||p.role==="support"){var body=parsed.find(function(x){return x.group===p.group&&x.role==="bodyguard"});if(body)p.att=body.id}
@@ -203,11 +205,11 @@ function parseRecord(rec){
  var nextId=1,entries=parsed.map(function(p){var e={id:nextId++,key:p.u.key,models:p.models,enh:p.enh,war:p.war,att:p.att==null?null:p.att};if(Object.keys(p.pick).length)e.pick=p.pick;return e});
  var sourcePoints=null,pm=String(rec.listText||"").match(/\(\s*([\d,.]+)\s*(?:pts?|points?)\s*\)/i);if(pm)sourcePoints=parseInt(pm[1].replace(/[,.]/g,""),10);
  var size=/Incursion/i.test(rec.listText||"")||sourcePoints&&sourcePoints<=1000?"incursion":"strike-force";
- var L={size:size,dets:dets,disp:disp?disp.id:"",units:entries,n:nextId,origin:{provider:"Listhammer",dataset:"Grimstat Corpus",event:sourceOf(rec).title||"",date:sourceOf(rec).published||"",url:sourceOf(rec).url||"",record:rec.record||{},sourcePoints:sourcePoints},importWarnings:warnings.slice(0,20)};
  if(unmatched.length)warnings.push(unmatched.length+" list entries could not be matched to current unit data.");
  if(!dets.length)warnings.push("No detachments were matched.");
  if(!disp)warnings.push("Force Disposition was not matched.");
  if(!entries.some(function(e){return e.war}))warnings.push("No Warlord marker was recognised.");
+ var L={size:size,dets:dets,disp:disp?disp.id:"",units:entries,n:nextId,origin:{provider:"Listhammer",dataset:"Grimstat Corpus",event:sourceOf(rec).title||"",date:sourceOf(rec).published||"",url:sourceOf(rec).url||"",record:rec.record||{},sourcePoints:sourcePoints},importWarnings:warnings.slice(0,20)};
  return{ok:true,fac:fac,L:L,units:entries,unmatched:unmatched,warnings:warnings};
 }
 function render(){
