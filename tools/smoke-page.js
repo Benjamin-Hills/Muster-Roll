@@ -49,9 +49,10 @@ function runCompetitiveSmoke() {
       "Custodian Guard Sodality (240 points)",
       "• Attached as: Bodyguard (Battleline)",
       "• 3x Custodian Guard",
-      "4x Witchseeker Squad (55 points)",
-      "4 with Flamer",
-      "4 with Gun Stock",
+      "Witchseeker Squad (60 points)",
+      "• 5x Witchseekers",
+      "5 with Flamer",
+      "5 with Gun Stock",
       "(2)",
       "1x Shield-Captain in Allarus Terminator Armour (175 points)",
       "• Attached as: Leader (Character)",
@@ -84,7 +85,7 @@ function runCompetitiveSmoke() {
     if (imported.units[0].att !== imported.units[1].id) throw new Error("Attached Unit marker did not link its leader to its bodyguard");
     if (imported.units[3].att !== imported.units[4].id) throw new Error("Parenthesised attachment marker did not link its leader to its bodyguard");
     if (!Object.keys(imported.units[0].pick).some(k => k.includes("guardian-spear"))) throw new Error("Selected wargear was not matched");
-    if (imported.units[2].models !== 4) throw new Error("Unit model count was not imported");
+    if (imported.units[2].models !== 5) throw new Error("Model count from the unit profile sub-line was not imported");
     console.log("COMPETITIVE IMPORT SMOKE OK: faction, detachment, disposition, both attachment marker formats, plural enhancement, wargear, model count, points checks and original text");
   } catch (e) {
     console.log("COMPETITIVE IMPORT SMOKE FAILED:", e.stack.split("\n").slice(0, 4).join(" | "));
