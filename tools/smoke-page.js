@@ -62,8 +62,10 @@ function runCompetitiveSmoke() {
       event: "Smoke test event",
       sourceUrl: "https://listhammer.info/"
     };
+    const existingId = global.MusterTest.create("Existing list to protect", "adeptus-custodes");
     const result = global.MusterTest.importCompetitive(meta, raw);
     if (result.error) throw new Error(result.error);
+    if (result.id === existingId) throw new Error("Competitive import reused the existing list instead of creating a new one");
     if (result.matched !== 3) throw new Error("Expected three matched units, got " + result.matched);
     const imported = global.MusterTest.getCurrentImport();
     if (!imported || imported.raw !== raw) throw new Error("Original submitted list text was not preserved");
