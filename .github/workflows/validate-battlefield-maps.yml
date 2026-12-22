@@ -1,0 +1,26 @@
+name: Validate battlefield map geometry
+
+on:
+  pull_request:
+    paths:
+      - "tools/export-missions.mjs"
+      - "tools/update-data.sh"
+      - "www/missions.js"
+      - "www/index.html"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  battlefield-maps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Resolve every mission layout using 40kdc and validate full coverage
+        run: bash tools/update-data.sh latest
