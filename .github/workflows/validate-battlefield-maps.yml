@@ -1,16 +1,13 @@
 name: Validate battlefield map geometry
 
 on:
-  pull_request:
-    paths:
-      - "tools/export-missions.mjs"
-      - "tools/update-data.sh"
-      - "www/missions.js"
-      - "www/index.html"
+  push:
+    branches:
+      - feature/accurate-battlefield-maps
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   battlefield-maps:
@@ -18,9 +15,22 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           package-manager-cache: false
       - name: Resolve every mission layout using 40kdc and validate full coverage
         run: bash tools/update-data.sh latest
+      - name: Commit generated geometry only after all checks pass
+        run: |
+          if git diff --quiet -- www/missions.json; then
+            echo "Battlefield geometry is already current."
+          else
+            git config user.name "spoonrack-bot"
+            git config user.email "spoonrack-bot@users.noreply.github.com"
+            git add www/missions.json
+            git commit -m "Build verified battlefield map geometry"
+            git push origin HEAD:${{ github.ref_name }}
+          fi
