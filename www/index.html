@@ -14683,7 +14683,7 @@ function receiveShareHash(){
 function createList(name,fac){var c={id:S.n++,name:(name||"").trim()||"New list",fac:fac,L:{size:"strike-force",dets:[],disp:"",units:[],n:1},ts:Date.now()};S.saved.push(c);UI.lastFac=fac;save();return c}
 function dlgAct(b){var a=b.dataset.act,id=+b.dataset.id,nm=$("dName")?$("dName").value:"";
   if(a==="create"){var fac=$("dFac").value;if(!fac)return;var c=createList(nm,fac);closeDlg();openList(c.id)}
-  else if(a==="rename"){var r=S.saved.filter(function(x){return x.id===id})[0];if(r){r.name=nm.trim()||r.name;save()}closeDlg();if(UI.page==="build"){renderSetup()}renderNav();if(UI.page==="home")renderHome()}
+  else if(a==="rename"){var r=S.saved.filter(function(x){return x.id===id})[0];if(r){r.name=nm.trim()||r.name;save()}closeDlg();if(UI.page==="build"){renderSetup()}renderNav();if(UI.page==="lists")renderHome()}
   else if(a==="clear"){list().units=[];closeDlg();renderAll()}
   else if(a==="shlink"||a==="shfile"||a==="shnat"){
     var sc=S.saved.filter(function(x){return x.id===id})[0],m=$("shMsg");if(!sc)return;
