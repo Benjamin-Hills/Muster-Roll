@@ -26,8 +26,44 @@ function runSmoke() {
     }
   } catch (e) { console.log("SMOKE FAILED:", e.stack.split("\n").slice(0, 4).join(" | ")); process.exit(1); }
   console.log(`SMOKE OK: ${Object.keys(D.fam).length} factions, ${n} units added`);
+  runCompetitiveSmoke();
   runSalvoSmoke();
 }
+
+function runCompetitiveSmoke() {
+  try {
+    const raw = [
+      "Custodes Test (2000 points)",
+      "Adeptus Custodes",
+      "Lions of the Emperor (1 Detachment Point)",
+      "Disruption",
+      "Strike Force (2000 points)",
+      "1x Blade Champion (120 points): Warlord, Vaultswords",
+      "4x Witchseeker Squad (55 points): Witchseeker flamer"
+    ].join("\n");
+    const meta = {
+      faction: "Adeptus Custodes",
+      listName: "Competitive import smoke test",
+      detachments: ["Lions of the Emperor"],
+      disposition: "Disruption",
+      record: { wins: 3, losses: 0, draws: 0 },
+      source: "Listhammer",
+      event: "Smoke test event",
+      sourceUrl: "https://listhammer.info/"
+    };
+    const result = global.MusterTest.importCompetitive(meta, raw);
+    if (result.error) throw new Error(result.error);
+    if (result.matched !== 2) throw new Error("Expected two matched units, got " + result.matched);
+    const imported = global.MusterTest.getCurrentImport();
+    if (!imported || imported.raw !== raw) throw new Error("Original submitted list text was not preserved");
+    if (!imported.meta || imported.meta.record.losses !== 0) throw new Error("Competitive result metadata was not preserved");
+    console.log("COMPETITIVE IMPORT SMOKE OK: faction, detachment, disposition, units and original text");
+  } catch (e) {
+    console.log("COMPETITIVE IMPORT SMOKE FAILED:", e.stack.split("\n").slice(0, 4).join(" | "));
+    process.exit(1);
+  }
+}
+
 function runSalvoSmoke() {
   try {
     global.MusterTest.create("salvo smoke", "adeptus-astartes");
