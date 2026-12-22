@@ -14,6 +14,7 @@ on:
       - "www/competitive-index.json"
       - "tools/build-competitive-index.mjs"
       - "tools/test-competitive-index.mjs"
+      - "tools/test-mission-ui.mjs"
       - "tools/smoke-page.js"
       - ".github/workflows/refresh-competitive-lists.yml"
   workflow_dispatch:
