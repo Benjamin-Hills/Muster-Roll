@@ -15294,13 +15294,16 @@ Promise.all([
     profiles.forEach(function(profile){
       var words=profile.split(" "),last=words.pop(),base=words.join(" "),variants=[profile,base+(base?" ":"")+(last.endsWith("s")?last:last+"s")];
       if(last.endsWith("y"))variants.push(base+(base?" ":"")+last.slice(0,-1)+"ies");
-      variants.forEach(function(name){
-        section.lines.forEach(function(line){
-          var lineName=nm(line),at=lineName.indexOf(name);
-          if(at<0)return;
+      variants.sort(function(a,b){return b.length-a.length});
+      section.lines.forEach(function(line){
+        var lineName=nm(line);
+        for(var j=0;j<variants.length;j++){
+          var at=lineName.indexOf(variants[j]);
+          if(at<0)continue;
           var prefix=lineName.slice(0,at).trim(),m=/(\d+)\s*x?$/.exec(prefix);
           if(m){total+=+m[1];found=true}
-        });
+          break;
+        }
       });
     });
     return found?total:null;
