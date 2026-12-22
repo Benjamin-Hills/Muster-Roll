@@ -15288,30 +15288,38 @@ Promise.all([
       else notes.push("Wargear needs checking for "+I.unit[e.key].n+".");
     }catch(x){notes.push("Wargear needs checking for "+I.unit[e.key].n+".")}
   }
-  function finish(){if(current){weaponPick(current);sections.push(current);current=null}}
+  var attachedGroup="";
+  function finish(){if(current){weaponPick(current);current.group=attachedGroup;sections.push(current);current=null}}
   function applyEnhancement(name,entry){
+    name=String(name||"").replace(/\s*\((?:one per army|upgrade|\+?\d+\s*(?:pts?|points)).*$/i,"").trim();
     var en=D.enh.filter(function(x){return nm(x.n)===nm(name)&&L.dets.indexOf(x.d)>=0})[0];
     if(!en){notes.push("Enhancement not matched: "+name);return}
     entry.enh=en.id;
+  }
+  function readEnhancement(line,entry){
+    var em=/\benhancements?\s*:\s*(.+)$/i.exec(line);
+    if(em&&entry)applyEnhancement(em[1],entry);
   }
   function addUnit(line,u){
     finish();
     var cm=/(?:^|[\s:])(\d+)\s*x\s*/i.exec(line),count=cm?+cm[1]:(sizes(u)[0]||1),models=nearestSize(u,count);
     if(models!==count)notes.push("Model count adjusted to a legal size for "+u.n+".");
     var entry={id:L.n++,key:u.key,models:models,enh:null,war:/\bwarlord\b/i.test(line),att:null,pick:{}};
-    L.units.push(entry);current={entry:entry,lines:[line]};
-    var em=/enhancement\s*:\s*(.+?)(?:\s*\(\s*\+?\d+\s*(?:pts?|points)\s*\)|$)/i.exec(line);
-    if(em)applyEnhancement(em[1],entry);
+    L.units.push(entry);current={entry:entry,lines:[line],group:attachedGroup,role:""};
+    readEnhancement(line,entry);
   }
   unitLines.forEach(function(line){
+    var groupMatch=/^\s*attached\s+unit\s+(\d+)\s*$/i.exec(line);
+    if(groupMatch){finish();attachedGroup=groupMatch[1];return}
     var lineNm=nm(line),isUnit=/\(\s*\d+\s*(?:pts?|points)\s*\)/i.test(line),u=null;
     if(isUnit){for(var i=0;i<candidates.length;i++){if(lineNm.indexOf(nm(candidates[i].n))>=0){u=candidates[i];break}}}
     if(u){addUnit(line,u);return}
     if(isUnit&&line.trim())unmatched.push(line.trim().slice(0,180));
     if(current)current.lines.push(line);
     if(current&&/\bwarlord\b/i.test(line))current.entry.war=true;
-    var em=/enhancement\s*:\s*(.+?)(?:\s*\(\s*\+?\d+\s*(?:pts?|points)\s*\)|$)/i.exec(line);
-    if(em&&current)applyEnhancement(em[1],current.entry);
+    var role=/attached\s+as\s*:\s*(leader|support|bodyguard)\b/i.exec(line);
+    if(role&&current)current.role=role[1].toLowerCase();
+    readEnhancement(line,current&&current.entry);
     var attached=/attached\s+to\s+(.+?)\s*$/i.exec(line);
     if(attached&&current){
       var leaderName=nm(attached[1].replace(/\[\d+\]/g,""));
@@ -15322,8 +15330,14 @@ Promise.all([
     if(leading&&current)current.leads=nm(leading[1]);
   });
   finish();
+  var groups={};
+  sections.forEach(function(sec){if(sec.group){groups[sec.group]=groups[sec.group]||[];groups[sec.group].push(sec)}});
+  Object.keys(groups).forEach(function(key){
+    var members=groups[key],body=members.filter(function(sec){return sec.role==="bodyguard"})[0];
+    if(body)members.filter(function(sec){return sec.role==="leader"||sec.role==="support"}).forEach(function(sec){sec.entry.att=body.entry.id});
+  });
   sections.forEach(function(sec){
-    if(!sec.leads)return;
+    if(!sec.leads||sec.entry.att!=null)return;
     var body=L.units.filter(function(e){return e.id!==sec.entry.id&&nm(I.unit[e.key].n)===sec.leads})[0];
     if(body)sec.entry.att=body.id;
   });
