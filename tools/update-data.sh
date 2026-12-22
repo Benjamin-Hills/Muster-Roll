@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebuilds www/data.json, www/loadouts.json and www/data-version.json from the 40kdc-data npm package.
+# Rebuilds army and mission reference data from the 40kdc-data npm package.
 # usage: tools/update-data.sh [package-version|latest]
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; V="${1:-latest}"
