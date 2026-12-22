@@ -1,0 +1,34 @@
+name: Refresh competitive lists
+
+on:
+  schedule:
+    - cron: "0 8 * * 2"
+    - cron: "0 8 * * 3"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build competitive list index
+        run: node tools/build-competitive-index.mjs
+      - name: Commit updated index
+        run: |
+          if git diff --quiet -- www/competitive-index.json; then
+            echo "Competitive list data is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add www/competitive-index.json
+          git commit -m "Refresh competitive list data"
+          git push
