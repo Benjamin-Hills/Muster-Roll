@@ -114,7 +114,7 @@
       $("compCount").textContent = "";
       return;
     }
-    var note = "Source: <a href=\"https://listhammer.info\" target=\"_blank\" rel=\"noopener\">Listhammer</a>. Lists are split by recorded game count: three rounds or four-plus rounds. Original event links are retained. <a href=\"https://github.com/Wooden-Spoon-Warriors/The-Spoon-Rack/actions/workflows/refresh-competitive-lists.yml\" target=\"_blank\" rel=\"noopener\">Run a manual source refresh in GitHub</a>.";
+    var note = "Source: <a href=\"https://listhammer.info\" target=\"_blank\" rel=\"noopener\">Listhammer</a>. Lists are split by recorded game count: exactly three rounds (RTT-size) or four-plus rounds (GT-size). Original event links are retained. <a href=\"https://github.com/Wooden-Spoon-Warriors/The-Spoon-Rack/actions/workflows/refresh-competitive-lists.yml\" target=\"_blank\" rel=\"noopener\">Run a manual source refresh in GitHub</a>.";
     $("compSourceNote").innerHTML = '<div class="comp-source-note">' + note + '</div>';
     fillSelects();
     drawResults();
