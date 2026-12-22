@@ -3,6 +3,7 @@ const fs = require("fs");
 const page = process.argv[2] || "muster-roll.html";
 const html = fs.readFileSync(page, "utf8");
 const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+const nativeFetch = global.fetch.bind(globalThis);
 const D = JSON.parse(fs.readFileSync("data.json")), LOJ = JSON.parse(fs.readFileSync("loadouts.json")), CR = JSON.parse(fs.readFileSync("crunch.json"));
 const els = {};
 const mk = id => ({ id, innerHTML: "", style: {}, dataset: {}, children: [], firstChild: { style: {} }, l: {}, addEventListener(e, f) { this.l[e] = f; }, setAttribute() {}, querySelector() { return null; }, value: "", hidden: true, scrollTop: 0 });
@@ -27,7 +28,7 @@ function runSmoke() {
   } catch (e) { console.log("SMOKE FAILED:", e.stack.split("\n").slice(0, 4).join(" | ")); process.exit(1); }
   console.log(`SMOKE OK: ${Object.keys(D.fam).length} factions, ${n} units added`);
   runCompetitiveSmoke();
-  runSalvoSmoke();
+  runRealCompetitiveCorpusSmoke().then(runSalvoSmoke).catch(e => { console.log("REAL COMPETITIVE CORPUS SMOKE FAILED:", e.stack.split("\n").slice(0, 5).join(" | ")); process.exit(1); });
 }
 
 function runCompetitiveSmoke() {
@@ -90,6 +91,49 @@ function runCompetitiveSmoke() {
     process.exit(1);
   }
 }
+
+async function runRealCompetitiveCorpusSmoke() {
+  const index = JSON.parse(fs.readFileSync("competitive-index.json", "utf8"));
+  const response = await nativeFetch("https://raw.githubusercontent.com/N041M/grimstat-corpus/main/listhammer/lists-2026-12.json", {
+    signal: AbortSignal.timeout(45000)
+  });
+  if (!response.ok) throw new Error("Could not download December real-list corpus: " + response.status);
+  const source = await response.json();
+  const selected = [];
+  const factions = new Set();
+  for (const record of index.records) {
+    if (record.source !== "Listhammer" || record.month !== "2026-12" || factions.has(record.faction)) continue;
+    factions.add(record.faction);
+    selected.push(record);
+  }
+  let matched = 0, unmatched = 0, sourcePointTotals = 0, pointsMatches = 0;
+  const importedIds = new Set();
+  for (const record of selected) {
+    const original = source.lists[record.sourceIndex];
+    if (!original || !original.listText) throw new Error("Missing real list text for " + record.faction);
+    const result = global.MusterTest.importCompetitive(record, original.listText);
+    if (result.error) throw new Error(record.faction + " import failed: " + result.error);
+    if (!result.id || importedIds.has(result.id)) throw new Error("Real list import did not create a unique new list");
+    importedIds.add(result.id);
+    const imported = global.MusterTest.getCurrentImport();
+    if (!imported || imported.raw !== original.listText) throw new Error("Original list text was not preserved for " + record.faction);
+    if (!Number.isFinite(imported.meta.importedPoints)) throw new Error("Calculated points were not produced for " + record.faction);
+    matched += result.matched;
+    unmatched += (imported.meta.unmatched || []).length;
+    if (imported.meta.sourcePoints != null) {
+      sourcePointTotals++;
+      if (imported.meta.pointsMatch) pointsMatches++;
+    }
+  }
+  const rate = matched + unmatched ? matched / (matched + unmatched) : 0;
+  if (selected.length < 20) throw new Error("Expected broad faction coverage, found only " + selected.length + " factions");
+  if (rate < 0.90) throw new Error("Real-list unit matching fell below 90%: " + (rate * 100).toFixed(2) + "%");
+  console.log("REAL COMPETITIVE CORPUS SMOKE OK: " + selected.length + " factions, " + matched +
+    " unit entries matched, " + unmatched + " preserved for review (" + (rate * 100).toFixed(2) +
+    "% match rate); source totals found for " + sourcePointTotals + " lists, " + pointsMatches +
+    " exact point matches against current data.");
+}
+
 function runSalvoSmoke() {
   try {
     global.MusterTest.create("salvo smoke", "adeptus-astartes");
