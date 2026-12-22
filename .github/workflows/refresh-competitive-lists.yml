@@ -5,6 +5,12 @@ on:
     - cron: "0 8 * * 2"
     - cron: "0 8 * * 3"
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "tools/build-competitive-index.mjs"
+      - "tools/test-competitive-index.mjs"
+      - ".github/workflows/refresh-competitive-lists.yml"
   pull_request:
     paths:
       - "tools/build-competitive-index.mjs"

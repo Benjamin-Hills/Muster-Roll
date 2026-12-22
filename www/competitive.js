@@ -16,6 +16,11 @@
   function recordText(r) {
     return (r.wins || 0) + "-" + (r.losses || 0) + ((r.draws || 0) ? "-" + r.draws : "");
   }
+  function roundsOf(item) {
+    if (Number.isInteger(item.rounds)) return item.rounds;
+    var r = item.record || {};
+    return (r.wins || 0) + (r.losses || 0) + (r.draws || 0);
+  }
   function addStyles() {
     if ($("competitiveStyles")) return;
     var s = document.createElement("style");
@@ -77,7 +82,7 @@
       '<label>Detachment<select id="compDetachment"><option value="">All detachments</option></select></label>' +
       '<label>Force Disposition<select id="compDisposition"><option value="">All dispositions</option></select></label>' +
       '<label>Record<select id="compRecord"><option value="all">Undefeated and one loss</option><option value="0">Undefeated only</option><option value="1">One loss only</option></select></label>' +
-      '<label>Source<select id="compSource"><option value="">All sources</option><option value="Listhammer">Listhammer</option><option value="MiniHeadQuarters">MiniHeadQuarters</option></select></label>' +
+      '<label>Rounds<select id="compRounds"><option value="all">All round counts</option><option value="3">3 rounds (RTT)</option><option value="4">4+ rounds (GT)</option></select></label>' +
       '<label>Event month<select id="compMonth"><option value="">All available months</option></select></label>' +
       '</div><div id="compCount" class="comp-count"></div><div id="compDetail"></div><div id="compResults" class="comp-grid"></div><button id="compMore" class="comp-more" hidden>Show more lists</button>';
   }
@@ -89,7 +94,7 @@
       root.innerHTML = shell();
       root.dataset.ready = "1";
       $("compRefresh").addEventListener("click", function () { loadData(true); });
-      ["compSearch", "compFaction", "compDetachment", "compDisposition", "compRecord", "compSource", "compMonth"].forEach(function (id) {
+      ["compSearch", "compFaction", "compDetachment", "compDisposition", "compRecord", "compRounds", "compMonth"].forEach(function (id) {
         $(id).addEventListener(id === "compSearch" ? "input" : "change", function () { state.page = 1; drawResults(); });
       });
       $("compResults").addEventListener("click", handleCardAction);
@@ -109,9 +114,7 @@
       $("compCount").textContent = "";
       return;
     }
-    var mhq = state.data.sources && state.data.sources.miniheadquarters;
-    var note = "Sources: <a href=\"https://listhammer.info\" target=\"_blank\" rel=\"noopener\">Listhammer</a> and <a href=\"https://miniheadquarters.com\" target=\"_blank\" rel=\"noopener\">MiniHeadQuarters</a>. Original event links are retained. <a href=\"https://github.com/Wooden-Spoon-Warriors/The-Spoon-Rack/actions/workflows/refresh-competitive-lists.yml\" target=\"_blank\" rel=\"noopener\">Run a manual source refresh in GitHub</a>.";
-    if (!mhq || !mhq.records) note += " MiniHeadQuarters has not yet published its monthly list files in the corpus index, so those lists will appear when the feed is available.";
+    var note = "Source: <a href=\"https://listhammer.info\" target=\"_blank\" rel=\"noopener\">Listhammer</a>. Lists are split by recorded game count: exactly three rounds (RTT-size) or four-plus rounds (GT-size). Original event links are retained. <a href=\"https://github.com/Wooden-Spoon-Warriors/The-Spoon-Rack/actions/workflows/refresh-competitive-lists.yml\" target=\"_blank\" rel=\"noopener\">Run a manual source refresh in GitHub</a>.";
     $("compSourceNote").innerHTML = '<div class="comp-source-note">' + note + '</div>';
     fillSelects();
     drawResults();
@@ -133,13 +136,14 @@
   function filtered() {
     var records = state.data.records, q = ($("compSearch").value || "").trim().toLowerCase();
     var faction = $("compFaction").value, det = $("compDetachment").value, disp = $("compDisposition").value;
-    var loss = $("compRecord").value, source = $("compSource").value, month = $("compMonth").value;
+    var loss = $("compRecord").value, rounds = $("compRounds").value, month = $("compMonth").value;
     return records.filter(function (r) {
       if (faction && r.faction !== faction) return false;
       if (det && (r.detachments || []).indexOf(det) < 0) return false;
       if (disp && r.disposition !== disp) return false;
       if (loss !== "all" && String(r.record.losses) !== loss) return false;
-      if (source && r.source !== source) return false;
+      if (rounds === "3" && roundsOf(r) !== 3) return false;
+      if (rounds === "4" && roundsOf(r) < 4) return false;
       if (month && r.month !== month) return false;
       if (q) {
         var hay = [r.heading, r.listName, r.faction, r.event, r.disposition, (r.detachments || []).join(" ")].join(" ").toLowerCase();
@@ -160,7 +164,7 @@
       var place = r.placing && r.placeMatch === "exact" ? " · " + r.placing + ordinal(r.placing) + " place" : "";
       return '<article class="comp-card"><div class="comp-card-head"><div><h3>' + esc(name) + '</h3><div class="comp-faction">' + esc(r.faction) + '</div></div><span class="comp-record">' + esc(record) + '</span></div>' +
         '<div class="comp-tags">' + (r.detachments || []).map(function (d) { return '<span class="comp-tag">' + esc(d) + '</span>'; }).join("") + (r.disposition ? '<span class="comp-tag">' + esc(r.disposition) + '</span>' : "") + '</div>' +
-        '<div class="comp-event"><b>' + esc(r.event || "Tournament") + '</b>' + (r.eventDate ? " · " + esc(date(r.eventDate)) : "") + esc(place) + '<br>' + esc(r.source) + (r.rtt ? " · RTT" : "") + '</div>' +
+        '<div class="comp-event"><b>' + esc(r.event || "Tournament") + '</b>' + (r.eventDate ? " · " + esc(date(r.eventDate)) : "") + esc(place) + '<br>' + esc(roundsOf(r) + (roundsOf(r) === 1 ? " round" : " rounds")) + (r.rtt ? " · RTT" : "") + '</div>' +
         '<div class="comp-card-actions"><button data-view="' + esc(r.id) + '">View list and import</button>' + (r.sourceUrl ? '<a href="' + esc(r.sourceUrl) + '" target="_blank" rel="noopener">Original source</a>' : "") + '</div></article>';
     }).join("");
     if (!visible.length) $("compResults").innerHTML = '<div class="comp-source-note">No lists match those filters.</div>';

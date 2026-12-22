@@ -23,13 +23,18 @@ for (const item of data.records) {
     throw new Error("Non-qualifying or invalid record in index: " + item.id);
   }
   if (!Array.isArray(item.detachments)) throw new Error("Detachments are not an array: " + item.id);
-  if (!["Listhammer", "MiniHeadQuarters"].includes(item.source)) {
+  if (item.rounds !== item.record.wins + item.record.losses + item.record.draws || item.rounds < 1) {
+    throw new Error("Incorrect recorded round count: " + item.id);
+  }
+  if (item.source !== "Listhammer") {
     throw new Error("Unknown source in index: " + item.id);
   }
   if (!byFile.has(item.sourceFile)) byFile.set(item.sourceFile, []);
   byFile.get(item.sourceFile).push(item);
 }
-if (!data.sources || !data.sources.listhammer) throw new Error("Listhammer source metadata is missing");
+if (!data.sources || !data.sources.listhammer || data.sources.miniheadquarters) {
+  throw new Error("Source metadata must contain Listhammer only");
+}
 
 const norm = value => String(value ?? "").toLowerCase()
   .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
