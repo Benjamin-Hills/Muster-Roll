@@ -81,7 +81,23 @@ function render(){if(!root)return;root.innerHTML='<div class="mission-top"><h2>M
  root.innerHTML='<div class="mission-top"><button class="btn alt" data-mission-home>‹ Home</button><div><span class="mission-kicker">THE SPOON RACK · 11TH EDITION</span><h2>MISSIONS REFERENCE</h2></div></div>'+nav()+(tab==="secondary"?'<div class="mission-actions"><button class="btn" data-mission-random>Random secondary</button><span>Or choose any entry below.</span></div>':"")+(tab==="matrix"?listHtml():(tab==="primary"?primaryDispositionFilter():tab==="battlefields"?battlefieldPairFilter():"")+searchBox()+listHtml())+'<p class="mission-credit">Powered by <a href="https://40kdc.alpacasoft.dev" target="_blank" rel="noopener">40kdc-data</a>. Community-authored structured data and summaries.</p>';
  if(tab==="primary"){var pd=root.querySelector("#primaryDisposition");if(pd)pd.value=selectedDisposition}if(tab==="battlefields"){var ma=root.querySelector("#mapDispositionA"),mb=root.querySelector("#mapDispositionB");if(ma)ma.value=selectedMapA;if(mb)mb.value=selectedMapB}if(tab==="matrix"){var a=root.querySelector("#missionDispA"),b=root.querySelector("#missionDispB");if(a&&b){a.value=window.__missionDispA||db.dispositions[0].id;b.value=window.__missionDispB||db.dispositions[0].id;root.querySelector("#missionMatchResult").innerHTML=matrixResult(a.value,b.value)}}
  }).catch(function(e){root.innerHTML='<div class="mission-top"><button class="btn alt" data-mission-home>‹ Home</button><h2>MISSIONS</h2></div><section class="mission-panel"><p>Mission reference data could not be loaded. Check your connection and try again.</p><p class="mission-note">'+esc(e.message)+'</p><button class="btn" data-mission-retry>Retry</button></section>'})}
-function init(){var home=document.getElementById("homeTiles");if(home&&!home.dataset.actionsBound){home.dataset.actionsBound="1";home.addEventListener("click",function(e){var b=e.target.closest("button");if(!b||!window.SpoonRackGo)return;if(b.hasAttribute("data-home-lists"))window.SpoonRackGo("lists");else if(b.hasAttribute("data-home-competitive"))window.SpoonRackGo("competitive");else if(b.hasAttribute("data-home-missions"))window.SpoonRackGo("missions");else if(b.hasAttribute("data-home-layouts")){window.SpoonRackGo("missions");if(window.SpoonRackMissionOpen)window.SpoonRackMissionOpen("battlefields")}})}}
+function init(){
+ var home=document.getElementById("homeTiles");
+ if(home&&!home.dataset.actionsBound){
+  home.dataset.actionsBound="1";
+  home.addEventListener("click",function(e){
+   var b=e.target.closest("button");
+   if(!b||!window.SpoonRackGo)return;
+   if(b.hasAttribute("data-home-lists"))window.SpoonRackGo("lists");
+   else if(b.hasAttribute("data-home-competitive"))window.SpoonRackGo("competitive");
+   else if(b.hasAttribute("data-home-missions"))window.SpoonRackGo("missions");
+   else if(b.hasAttribute("data-home-layouts")){
+    window.SpoonRackGo("missions");
+    if(window.SpoonRackMissionOpen)window.SpoonRackMissionOpen("battlefields");
+   }
+  });
+ }
+}
  root.addEventListener("click",function(e){if(e.target.closest("[data-map-expand]")){openMapFullscreen();return}var b=e.target.closest("button");if(!b)return;if(b.dataset.missionTab){tab=b.dataset.missionTab;selected=null;search="";render()}else if(b.hasAttribute("data-mission-home")){selected=null;search="";if(window.SpoonRackGo)window.SpoonRackGo("home")}else if(b.hasAttribute("data-mission-back")){selected=null;render()}else if(b.hasAttribute("data-mission-retry")){db=null;render()}else if(b.hasAttribute("data-mission-random")){var a=db.cards.filter(function(x){return x.card_type==="secondary"});if(a.length){var c=a[Math.floor(Math.random()*a.length)];selected={kind:"secondary",id:c.id};render()}}else if(b.dataset.missionOpen){selected={kind:b.dataset.missionKind,id:b.dataset.missionOpen};render()}});
  root.addEventListener("dblclick",function(e){if(e.target.closest(".mission-accurate-map"))openMapFullscreen()});root.addEventListener("touchend",function(e){if(!e.target.closest(".mission-accurate-map"))return;var now=Date.now();if(now-lastMapTap<360){e.preventDefault();openMapFullscreen();lastMapTap=0}else lastMapTap=now},{passive:false});document.addEventListener("keydown",function(e){if(e.key==="Escape")closeMapFullscreen()});
  root.addEventListener("input",function(e){if(e.target.id==="missionSearch"){var pos=e.target.selectionStart;search=e.target.value;render();var n=root.querySelector("#missionSearch");if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}}});
