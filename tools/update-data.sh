@@ -22,7 +22,7 @@ const fs=require("fs");const n=JSON.parse(fs.readFileSync("data.json","utf8")),p
 const b=n.meta.built;n.meta.built=p.meta.built;
 if(JSON.stringify(n)===JSON.stringify(p)){fs.copyFileSync("prev-data.json","data.json");console.log("data unchanged")}
 else{n.meta.built=b;fs.writeFileSync("data.json",JSON.stringify(n));console.log("data changed")}'
-cp index.html data.json loadouts.json crunch.json "$ROOT/www/"
+cp index.html data.json loadouts.json crunch.json missions.json "$ROOT/www/"
 node -e '
 const fs=require("fs");const m=JSON.parse(fs.readFileSync("data.json","utf8")).meta;
 fs.writeFileSync(process.argv[1],JSON.stringify({pkg:m.pkg,edition:m.edition,dataslate:m.dataslate,built:m.built}))' "$ROOT/www/data-version.json"
