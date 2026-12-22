@@ -38,10 +38,16 @@ function runCompetitiveSmoke() {
       "Lions of the Emperor (1 Detachment Point)",
       "Disruption",
       "Strike Force (2000 points)",
+      "Attached Units",
+      "Attached Unit 1",
       "1x Shield-Captain in Allarus Terminator Armour (175 points)",
-      "Warlord",
-      "Enhancement: Lightning Descent (+20 points)",
-      "1 with Guardian spear, Balistus grenade launcher",
+      "• Attached as: Leader (Character)",
+      "• Warlord",
+      "• Enhancements: Lightning Descent (+20 points)",
+      "• 1x Guardian spear",
+      "Custodian Guard Sodality (240 points)",
+      "• Attached as: Bodyguard (Battleline)",
+      "• 3x Custodian Guard",
       "4x Witchseeker Squad (55 points)",
       "4 with Flamer",
       "4 with Gun Stock"
@@ -58,21 +64,21 @@ function runCompetitiveSmoke() {
     };
     const result = global.MusterTest.importCompetitive(meta, raw);
     if (result.error) throw new Error(result.error);
-    if (result.matched !== 2) throw new Error("Expected two matched units, got " + result.matched);
+    if (result.matched !== 3) throw new Error("Expected three matched units, got " + result.matched);
     const imported = global.MusterTest.getCurrentImport();
     if (!imported || imported.raw !== raw) throw new Error("Original submitted list text was not preserved");
     if (!imported.meta || imported.meta.record.losses !== 0) throw new Error("Competitive result metadata was not preserved");
     if (!imported.units[0].war) throw new Error("Warlord designation was not imported");
-    if (imported.units[0].enh !== "lightning-descent-lions-of-the-emperor-adeptus-custodes") throw new Error("Enhancement was not matched to its detachment");
+    if (imported.units[0].enh !== "lightning-descent-lions-of-the-emperor-adeptus-custodes") throw new Error("Plural enhancement label or suffix was not matched");
+    if (imported.units[0].att !== imported.units[1].id) throw new Error("Leader was not attached to its bodyguard unit");
     if (!Object.keys(imported.units[0].pick).some(k => k.includes("guardian-spear"))) throw new Error("Selected wargear was not matched");
-    if (imported.units[1].models !== 4) throw new Error("Unit model count was not imported");
-    console.log("COMPETITIVE IMPORT SMOKE OK: faction, detachment, disposition, units, enhancement, wargear and original text");
+    if (imported.units[2].models !== 4) throw new Error("Unit model count was not imported");
+    console.log("COMPETITIVE IMPORT SMOKE OK: faction, detachment, disposition, attached leader/bodyguard, plural enhancement, wargear, model count and original text");
   } catch (e) {
     console.log("COMPETITIVE IMPORT SMOKE FAILED:", e.stack.split("\n").slice(0, 4).join(" | "));
     process.exit(1);
   }
 }
-
 function runSalvoSmoke() {
   try {
     global.MusterTest.create("salvo smoke", "adeptus-astartes");
