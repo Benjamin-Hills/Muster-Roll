@@ -15264,7 +15264,7 @@ Promise.all([
   var keys=(D.fam[fid].units||[]).slice();
   (D.fam[fid].allies||[]).forEach(function(a){keys=keys.concat(a.unit_ids||[])});
   D.factions.filter(function(x){return x.p===fid&&D.fam[x.id]}).forEach(function(x){keys=keys.concat(D.fam[x.id].units||[])});
-  var seen={},candidates=keys.map(function(k){return I.unit[k]}).filter(function(u){if(!u||seen[u.key])return false;seen[u.key]=1;return true}).sort(function(a,b){return nm(b.n).length-nm(a.n).length);
+  var seen={},candidates=keys.map(function(k){return I.unit[k]}).filter(function(u){if(!u||seen[u.key])return false;seen[u.key]=1;return true}).sort(function(a,b){return nm(b.n).length-nm(a.n).length});
   var current=null,sections=[],unitLines=String(raw||"").split(/\r?\n/);
   function nearestSize(u,n){var ss=sizes(u);if(!ss.length)return 1;if(ss.indexOf(n)>=0)return n;return ss.reduce(function(best,x){return Math.abs(x-n)<Math.abs(best-n)?x:best},ss[0])}
   function weaponPick(section){
@@ -15328,6 +15328,7 @@ Promise.all([
     if(body)sec.entry.att=body.id;
   });
   L.n=Math.max(L.n,L.units.reduce(function(m,e){return Math.max(m,e.id||0)},0)+1);
+  if(unmatched.length)notes.push(unmatched.length+" list entries could not be matched; the original text is preserved below.");
   if(!L.units.length)notes.push("No units could be matched automatically.");
   L.importMeta={source:meta.source,event:meta.event,eventDate:meta.eventDate,record:meta.record,placing:meta.placing,sourceUrl:meta.sourceUrl||meta.eventUrl,warnings:notes,unmatched:unmatched};
   L.importRaw=String(raw||"");
