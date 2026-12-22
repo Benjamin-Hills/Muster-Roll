@@ -15300,6 +15300,19 @@ Promise.all([
     var em=/\benhancements?\s*:\s*(.+)$/i.exec(line);
     if(em&&entry)applyEnhancement(em[1],entry);
   }
+  function unitNameMatches(lineName,unitName){
+    if(lineName.indexOf(unitName)>=0)return true;
+    var words=unitName.split(" ");
+    if(words.length<2)return false;
+    var lineWords=lineName.split(" "),at=0;
+    for(var i=0;i<words.length;i++){
+      var word=words[i],singular=word.length>4&&word.slice(-3)==="ers"?word.slice(0,-1):(word.length>3&&word.slice(-1)==="s"?word.slice(0,-1):word);
+      while(at<lineWords.length&&lineWords[at]!==word&&lineWords[at]!==singular)at++;
+      if(at>=lineWords.length)return false;
+      at++;
+    }
+    return true;
+  }
   function addUnit(line,u){
     finish();
     var cm=/(?:^|[\s:])(\d+)\s*x\s*/i.exec(line),count=cm?+cm[1]:(sizes(u)[0]||1),models=nearestSize(u,count);
@@ -15309,10 +15322,10 @@ Promise.all([
     readEnhancement(line,entry);
   }
   unitLines.forEach(function(line,lineIndex){
-    var groupMatch=/^\s*attached\s+unit\s+(\d+)\s*$/i.exec(line);
+    var groupMatch=/^\s*attached\s+unit\s+(\d+)\s*$/i.exec(line)||/^\s*\(\s*(\d+)\s*\)\s*$/.exec(line);
     if(groupMatch){finish();attachedGroup=groupMatch[1];return}
-    var lineNm=nm(line),isUnit=lineIndex>0&&!/^\s*(?:strike force|incursion|onslaught|combat patrol)\b/i.test(line)&&/\(\s*\d+\s*(?:pts?|points)\s*\)/i.test(line),u=null;
-    if(isUnit){for(var i=0;i<candidates.length;i++){if(lineNm.indexOf(nm(candidates[i].n))>=0){u=candidates[i];break}}}
+    var lineNm=nm(line),isHeader=lineNm===nm(meta.listName||meta.heading)||/^\s*(?:strike force|incursion|onslaught|combat patrol|force de frappe|fuerza de choque)\b/i.test(line)||/^\s*(?:upgrade|exported with app version)\b/i.test(line),isUnit=lineIndex>0&&!isHeader&&!/^\s*martial katah reference\b/i.test(line)&&/\(\s*\d+\s*(?:pts?|points)\s*\)/i.test(line),u=null;
+    if(isUnit){for(var i=0;i<candidates.length;i++){if(unitNameMatches(lineNm,nm(candidates[i].n))){u=candidates[i];break}}}
     if(u){addUnit(line,u);return}
     if(isUnit&&line.trim())unmatched.push(line.trim().slice(0,180));
     if(current)current.lines.push(line);
