@@ -14,6 +14,7 @@ on:
       - "www/competitive-index.json"
       - "tools/build-competitive-index.mjs"
       - "tools/test-competitive-index.mjs"
+      - "tools/smoke-page.js"
       - ".github/workflows/refresh-competitive-lists.yml"
   workflow_dispatch:
 
@@ -36,3 +37,6 @@ jobs:
         run: node tools/build-competitive-index.mjs
       - name: Validate competitive list inclusion rules and index integrity
         run: node tools/test-competitive-index.mjs
+      - name: Smoke-test real competitive import formats and existing builder
+        working-directory: www
+        run: node ../tools/smoke-page.js index.html
