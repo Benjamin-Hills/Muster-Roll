@@ -9,7 +9,7 @@ async function json(url) {
     headers: { "user-agent": "The-Spoon-Rack-competitive-lists/1.0" },
     signal: AbortSignal.timeout(45000)
   });
-  if (!response.ok) throw new Error(\`Fetch failed (\${response.status}): \${url}\`);
+  if (!response.ok) throw new Error(`Fetch failed (${response.status}): ${url}`);
   return response.json();
 }
 const norm = value => String(value ?? "").toLowerCase()
@@ -183,4 +183,4 @@ const output = {
 };
 
 await writeFile(OUT, JSON.stringify(output));
-console.log(\`Wrote \${records.length} competitive lists (\${miniHeadquartersCount} MiniHeadQuarters).\`);
+console.log(`Wrote ${records.length} competitive lists (${miniHeadquartersCount} MiniHeadQuarters).`);
