@@ -38,8 +38,13 @@ function runCompetitiveSmoke() {
       "Lions of the Emperor (1 Detachment Point)",
       "Disruption",
       "Strike Force (2000 points)",
-      "1x Blade Champion (120 points): Warlord, Vaultswords",
-      "4x Witchseeker Squad (55 points): Witchseeker flamer"
+      "1x Shield-Captain in Allarus Terminator Armour (175 points)",
+      "Warlord",
+      "Enhancement: Lightning Descent (+20 points)",
+      "1 with Guardian spear, Balistus grenade launcher",
+      "4x Witchseeker Squad (55 points)",
+      "4 with Flamer",
+      "4 with Gun Stock"
     ].join("\n");
     const meta = {
       faction: "Adeptus Custodes",
@@ -57,7 +62,11 @@ function runCompetitiveSmoke() {
     const imported = global.MusterTest.getCurrentImport();
     if (!imported || imported.raw !== raw) throw new Error("Original submitted list text was not preserved");
     if (!imported.meta || imported.meta.record.losses !== 0) throw new Error("Competitive result metadata was not preserved");
-    console.log("COMPETITIVE IMPORT SMOKE OK: faction, detachment, disposition, units and original text");
+    if (!imported.units[0].war) throw new Error("Warlord designation was not imported");
+    if (imported.units[0].enh !== "lightning-descent-lions-of-the-emperor-adeptus-custodes") throw new Error("Enhancement was not matched to its detachment");
+    if (!Object.keys(imported.units[0].pick).some(k => k.includes("guardian-spear"))) throw new Error("Selected wargear was not matched");
+    if (imported.units[1].models !== 4) throw new Error("Unit model count was not imported");
+    console.log("COMPETITIVE IMPORT SMOKE OK: faction, detachment, disposition, units, enhancement, wargear and original text");
   } catch (e) {
     console.log("COMPETITIVE IMPORT SMOKE FAILED:", e.stack.split("\n").slice(0, 4).join(" | "));
     process.exit(1);
