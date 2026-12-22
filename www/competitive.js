@@ -233,7 +233,14 @@
       if (setup && setup.parentNode) setup.parentNode.insertBefore(old, setup.nextSibling);
     }
     var meta = info.meta || {};
+    var pointsNote = meta.sourcePoints == null
+      ? "Imported points: " + meta.importedPoints + " (source total not found)."
+      : "Points check: source " + meta.sourcePoints + " pts; imported " + meta.importedPoints + " pts; " + (meta.pointsMatch ? "match." : "mismatch.");
+    var issueCount = (meta.legalityIssues || []).length;
+    var legalityNote = issueCount ? "Builder checks found " + issueCount + " issue(s). Review the list warnings below."
+      : "Builder checks found no legality issues.";
     old.innerHTML = '<details open><summary>Original competitive list and import notes</summary>' +
+      '<p><b>' + esc(pointsNote) + '</b><br>' + esc(legalityNote) + '</p>' +
       (meta.warnings && meta.warnings.length ? '<p><b>Check these items:</b><br>' + meta.warnings.map(esc).join("<br>") + '</p>' : '<p>Units were matched against the current Spoon Rack game data. Please check the imported list before using it.</p>') +
       (meta.sourceUrl ? '<p><a href="' + esc(meta.sourceUrl) + '" target="_blank" rel="noopener">Open original source</a></p>' : '') +
       '<pre>' + esc(info.raw) + '</pre></details>';
