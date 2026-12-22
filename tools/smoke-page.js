@@ -122,7 +122,7 @@ async function runRealCompetitiveCorpusSmoke() {
     });
   }
   let matched = 0, unmatched = 0, sourcePointTotals = 0, pointsMatches = 0;
-  const importedIds = new Set();
+  const importedIds = new Set(), pointMismatches = [];
   for (const sample of selected) {
     const original = sample.original;
     const record = sample.meta;
@@ -138,6 +138,14 @@ async function runRealCompetitiveCorpusSmoke() {
     if (imported.meta.sourcePoints != null) {
       sourcePointTotals++;
       if (imported.meta.pointsMatch) pointsMatches++;
+      else if (pointMismatches.length < 12) pointMismatches.push({
+        faction: record.faction,
+        list: record.listName,
+        source: imported.meta.sourcePoints,
+        calculated: imported.meta.importedPoints,
+        units: imported.units.map(unit => ({ key: unit.key, models: unit.models, enhancement: unit.enh, wargear: unit.pick })),
+        warnings: (imported.meta.warnings || []).slice(0, 5)
+      });
     }
   }
   const rate = matched + unmatched ? matched / (matched + unmatched) : 0;
@@ -147,6 +155,7 @@ async function runRealCompetitiveCorpusSmoke() {
     " unit entries matched, " + unmatched + " preserved for review (" + (rate * 100).toFixed(2) +
     "% match rate); source totals found for " + sourcePointTotals + " lists, " + pointsMatches +
     " exact point matches against current data.");
+  if (pointMismatches.length) console.log("REAL-LIST POINT MISMATCH EXAMPLES:", JSON.stringify(pointMismatches));
 }
 
 function runSalvoSmoke() {
