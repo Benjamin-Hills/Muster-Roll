@@ -31,7 +31,7 @@ for (const item of data.records) {
 if (!data.sources || !data.sources.listhammer) throw new Error("Listhammer source metadata is missing");
 
 const norm = value => String(value ?? "").toLowerCase()
-  .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+  .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .replace(/[^a-z0-9]+/g, " ").trim();
 for (const [file, items] of byFile) {
   const response = await fetch(BASE + file, { signal: AbortSignal.timeout(45000) });
