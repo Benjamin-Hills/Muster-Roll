@@ -15289,7 +15289,33 @@ Promise.all([
     }catch(x){notes.push("Wargear needs checking for "+I.unit[e.key].n+".")}
   }
   var attachedGroup="";
-  function finish(){if(current){weaponPick(current);current.group=attachedGroup;sections.push(current);current=null}}
+  function inferredModelCount(section){
+    var u=I.unit[section.entry.key],profiles=(u.pr||[]).map(function(p){return nm(p[0])}).filter(Boolean),total=0,found=false;
+    profiles.forEach(function(profile){
+      var words=profile.split(" "),last=words.pop(),base=words.join(" "),variants=[profile,base+(base?" ":"")+(last.endsWith("s")?last:last+"s")];
+      if(last.endsWith("y"))variants.push(base+(base?" ":"")+last.slice(0,-1)+"ies");
+      variants.forEach(function(name){
+        section.lines.forEach(function(line){
+          var lineName=nm(line),at=lineName.indexOf(name);
+          if(at<0)return;
+          var prefix=lineName.slice(0,at).trim(),m=/(\d+)\s*x?$/.exec(prefix);
+          if(m){total+=+m[1];found=true}
+        });
+      });
+    });
+    return found?total:null;
+  }
+  function finish(){if(current){
+    if(!current.explicitModels){
+      var inferred=inferredModelCount(current);
+      if(inferred!=null&&inferred!==current.entry.models){
+        var legal=nearestSize(I.unit[current.entry.key],inferred);
+        if(legal!==inferred)notes.push("Model count adjusted to a legal size for "+I.unit[current.entry.key].n+".");
+        current.entry.models=legal;
+      }
+    }
+    weaponPick(current);current.group=attachedGroup;sections.push(current);current=null;
+  }}
   function applyEnhancement(name,entry){
     name=String(name||"").replace(/\s*\((?:one per army|upgrade|\+?\d+\s*(?:pts?|points)).*$/i,"").trim();
     var en=D.enh.filter(function(x){return nm(x.n)===nm(name)&&L.dets.indexOf(x.d)>=0})[0];
@@ -15318,7 +15344,7 @@ Promise.all([
     var cm=/(?:^|[\s:])(\d+)\s*x\s*/i.exec(line),count=cm?+cm[1]:(sizes(u)[0]||1),models=nearestSize(u,count);
     if(models!==count)notes.push("Model count adjusted to a legal size for "+u.n+".");
     var entry={id:L.n++,key:u.key,models:models,enh:null,war:/\bwarlord\b/i.test(line),att:null,pick:{}};
-    L.units.push(entry);current={entry:entry,lines:[line],group:attachedGroup,role:""};
+    L.units.push(entry);current={entry:entry,lines:[line],group:attachedGroup,role:"",explicitModels:!!cm};
     readEnhancement(line,entry);
   }
   unitLines.forEach(function(line,lineIndex){
