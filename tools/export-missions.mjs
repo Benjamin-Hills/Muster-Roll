@@ -7,6 +7,6 @@ const used=new Set(layouts.flatMap(x=>(x.pieces??[]).map(p=>p.template).filter(B
 const templates=items(ds.terrainTemplates).filter(x=>used.has(x.id));\nconst dispositions=items(ds.forceDispositions);
 for(const [name,value] of Object.entries({missions,cards,matchups,deployments,layouts,templates})) if(!Array.isArray(value)) throw new Error('40kdc dataset is missing '+name);
 if(!missions.length||!cards.length||!matchups.length||!deployments.length||!layouts.length||!dispositions.length) throw new Error('Mission dataset export is incomplete');
-const out={meta:{source:'40kdc-data',edition:'11th',pkg:'@alpaca-software/40kdc-data@'+JSON.parse(fs.readFileSync('node_modules/@alpaca-software/40kdc-data/package.json')).version,generated:new Date().toISOString(),counts:{missions:missions.length,cards:cards.length,matchups:matchups.length,deployments:deployments.length,layouts:layouts.length,templates:templates.length,dispositions:dispositions.length}},dispositions,missions,cards,matchups,deployments,layouts,templates};
+const out={meta:{source:'40kdc-data',edition:'11th',pkg:'@alpaca-software/40kdc-data@'+JSON.parse(fs.readFileSync('node_modules/@alpaca-software/40kdc-data/package.json')).version,counts:{missions:missions.length,cards:cards.length,matchups:matchups.length,deployments:deployments.length,layouts:layouts.length,templates:templates.length,dispositions:dispositions.length}},dispositions,missions,cards,matchups,deployments,layouts,templates};
 fs.writeFileSync('missions.json',JSON.stringify(out));
 console.log('missions',out.meta.counts);
