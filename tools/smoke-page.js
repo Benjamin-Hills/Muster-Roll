@@ -34,7 +34,8 @@ function runSmoke() {
 function runCompetitiveSmoke() {
   try {
     const raw = [
-      "Custodes Test (2000 points)",
+      "Custodes Test",
+      "Army points: 2000",
       "Adeptus Custodes",
       "Lions of the Emperor (1 Detachment Point)",
       "Disruption",
@@ -77,8 +78,9 @@ function runCompetitiveSmoke() {
     const imported = global.MusterTest.getCurrentImport();
     if (!imported || imported.raw !== raw) throw new Error("Original submitted list text was not preserved");
     if (!imported.meta || imported.meta.record.losses !== 0) throw new Error("Competitive result metadata was not preserved");
-    if (imported.meta.sourcePoints !== 2000 || !Number.isFinite(imported.meta.importedPoints)) throw new Error("Source and calculated points were not compared");
-    if (imported.meta.pointsMatch !== false || !Array.isArray(imported.meta.legalityIssues)) throw new Error("Points mismatch or legality check was not recorded");
+    if (imported.meta.sourcePoints !== 2000 || !Number.isFinite(imported.meta.importedPoints)) throw new Error("Original and current points were not recorded");
+    if (imported.meta.currentLimit !== 2000 || imported.meta.pointsDelta !== imported.meta.importedPoints - 2000) throw new Error("Current points difference from the Strike Force limit was not calculated");
+    if (imported.meta.pointsStatus !== (imported.meta.pointsDelta > 0 ? "over" : imported.meta.pointsDelta < 0 ? "under" : "at-limit") || !Array.isArray(imported.meta.legalityIssues)) throw new Error("Current over/under status or legality check was not recorded");
     if (imported.meta.unmatched.length !== 0) throw new Error("List title or battle-size header was incorrectly reported as an unmatched unit");
     if (!imported.units[0].war) throw new Error("Warlord designation was not imported");
     if (imported.units[0].enh !== "lightning-descent-lions-of-the-emperor-adeptus-custodes") throw new Error("Plural enhancement label or suffix was not matched");
@@ -121,8 +123,8 @@ async function runRealCompetitiveCorpusSmoke() {
       }
     });
   }
-  let matched = 0, unmatched = 0, sourcePointTotals = 0, pointsMatches = 0;
-  const importedIds = new Set(), pointMismatches = [];
+  let matched = 0, unmatched = 0, sourcePointTotals = 0, overLimit = 0, underLimit = 0, atLimit = 0;
+  const importedIds = new Set();
   for (const sample of selected) {
     const original = sample.original;
     const record = sample.meta;
@@ -135,27 +137,19 @@ async function runRealCompetitiveCorpusSmoke() {
     if (!Number.isFinite(imported.meta.importedPoints)) throw new Error("Calculated points were not produced for " + record.faction);
     matched += result.matched;
     unmatched += (imported.meta.unmatched || []).length;
-    if (imported.meta.sourcePoints != null) {
-      sourcePointTotals++;
-      if (imported.meta.pointsMatch) pointsMatches++;
-      else if (pointMismatches.length < 12) pointMismatches.push({
-        faction: record.faction,
-        list: record.listName,
-        source: imported.meta.sourcePoints,
-        calculated: imported.meta.importedPoints,
-        units: imported.units.map(unit => ({ key: unit.key, models: unit.models, enhancement: unit.enh, wargear: unit.pick })),
-        warnings: (imported.meta.warnings || []).slice(0, 5)
-      });
-    }
+    if (imported.meta.currentLimit == null || imported.meta.pointsDelta !== imported.meta.importedPoints - imported.meta.currentLimit) throw new Error("Current points limit/difference missing for " + record.faction);
+    if (imported.meta.pointsStatus === "over") overLimit++;
+    else if (imported.meta.pointsStatus === "under") underLimit++;
+    else if (imported.meta.pointsStatus === "at-limit") atLimit++;
+    else throw new Error("Unknown current points status for " + record.faction);
   }
   const rate = matched + unmatched ? matched / (matched + unmatched) : 0;
   if (selected.length < 20) throw new Error("Expected broad faction coverage, found only " + selected.length + " factions");
   if (rate < 0.90) throw new Error("Real-list unit matching fell below 90%: " + (rate * 100).toFixed(2) + "%");
   console.log("REAL COMPETITIVE CORPUS SMOKE OK: " + selected.length + " factions, " + matched +
     " unit entries matched, " + unmatched + " preserved for review (" + (rate * 100).toFixed(2) +
-    "% match rate); source totals found for " + sourcePointTotals + " lists, " + pointsMatches +
-    " exact point matches against current data.");
-  if (pointMismatches.length) console.log("REAL-LIST POINT MISMATCH EXAMPLES:", JSON.stringify(pointMismatches));
+    "% match rate); current points status: " + overLimit + " over, " + underLimit +
+    " under, " + atLimit + " exactly on their current limit. Historical source totals are not used to determine legality.");
 }
 
 function runSalvoSmoke() {
