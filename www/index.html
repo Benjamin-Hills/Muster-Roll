@@ -15256,9 +15256,11 @@ Promise.all([
   if(!f||!D.fam[f.id])return{error:"This faction is not available in the current Spoon Rack game data."};
   var fid=f.id,c=createList(meta.listName||meta.heading||((meta.event||"Competitive")+" "+f.n),fid);
   S.cur=c.id;S.fac=fid;prefDets();
-  var L=c.L,battleSize=String(raw||"");
-  L.size=/\bonslaught\b/i.test(battleSize)?"onslaught":/\bcombat patrol\b/i.test(battleSize)?"combat-patrol":/\bincursion\b/i.test(battleSize)?"incursion":"strike-force";
-  var notes=[],unmatched=[],detNames=meta.detachments||[];
+  var L=c.L,battleSize=String(raw||""),notes=[],unmatched=[];
+  var unsupportedSize=/\bonslaught\b|\bcombat patrol\b/i.exec(battleSize);
+  L.size=/\bincursion\b/i.test(battleSize)?"incursion":"strike-force";
+  if(unsupportedSize)notes.push("Original battle size ( "+unsupportedSize[0]+" ) is not supported by the current Spoon Rack builder; the points comparison uses the Strike Force limit. Review before playing.");
+  var detNames=meta.detachments||[];
   L.dets=detNames.map(function(n){var d=facDets().filter(function(x){return nm(x.n)===nm(n)})[0];if(!d)notes.push("Detachment not matched: "+n);return d&&d.id}).filter(Boolean);
   var disp=D.disp.filter(function(x){return nm(x.n)===nm(meta.disposition)})[0];
   L.disp=disp?disp.id:"";if(!disp&&meta.disposition)notes.push("Force Disposition not matched: "+meta.disposition);
