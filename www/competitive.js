@@ -47,7 +47,7 @@ function filtered(){
   if(f.faction!=="all"&&r.faction!==f.faction)return false;
   if(f.det!=="all"&&(r.detachments||[]).indexOf(f.det)<0)return false;
   if(f.disp!=="all"&&r.forceDisposition!==f.disp)return false;
-  if(q){var s=norm([r.listName,r.heading,r.faction,(r.detachments||[]).join(" "),r.forceDisposition,sourceOf(r).title].join(" "));if(s.indexOf(q)<0)return false}
+  if(q){var s=norm([r.listName,r.heading,r.faction,(r.detachments||[]).join(" "),r.forceDisposition,sourceOf(r).title,r.listText].join(" "));if(s.indexOf(q)<0)return false}
   return true;
  }).sort(function(a,b){var da=sourceOf(a).published||"",db=sourceOf(b).published||"";return db.localeCompare(da)||(b.record?.wins||0)-(a.record?.wins||0)||(a.record?.losses||0)-(b.record?.losses||0)});
 }
@@ -61,7 +61,7 @@ function shell(){
  root.innerHTML='<div class="comp-page"><div class="comp-head"><div><h2>Competitive Lists</h2><p>Browse undefeated and one-loss tournament army lists.</p></div><button class="btn alt" data-comp-back>Back to My Lists</button></div>'+
  '<div class="comp-filters"><label>Month<select id="compMonth">'+months+'</select></label><label>Faction<select id="compFaction">'+options(factions,state.filters.faction,"factions")+'</select></label><label>Detachment<select id="compDet">'+options(dets,state.filters.det,"detachments")+'</select></label><label>Force Disposition<select id="compDisp">'+options(disps,state.filters.disp,"dispositions")+'</select></label><label style="grid-column:1/-1">Search<input id="compSearch" type="search" placeholder="List, unit, faction or tournament…" value="'+esc(state.filters.q)+'"></label></div>'+
  '<div class="comp-status"><span id="compStatus">'+esc(state.notice||"Loading tournament data…")+'</span><span id="compCount"></span></div><div id="compBody"></div>'+
- '<div class="comp-footer">Data mirror: <a href="https://github.com/N041M/grimstat-corpus" target="_blank" rel="noopener">Grimstat Corpus</a>. Tournament lists collected by Listhammer from Best Coast Pairings and Tabletop Herald. Each entry links to its original tournament page. List contents remain attributed to their original authors.</div></div>';
+ '<div class="comp-footer">Data mirror: <a href="https://github.com/N041M/grimstat-corpus" target="_blank" rel="noopener">Grimstat Corpus</a>. Tournament lists collected by Listhammer from Best Coast Pairings and Tabletop Herald. Each entry links to its Listhammer event page, which may link through to the original tournament. List contents remain attributed to their original authors.</div></div>';
  var month=root.querySelector("#compMonth");if(month)month.addEventListener("change",function(){var file=files.filter(function(x){return x.name===this.value},this)[0];if(file)loadMonth(file)});
  root.querySelector("#compFaction").addEventListener("change",function(){state.filters.faction=this.value;renderBody()});
  root.querySelector("#compDet").addEventListener("change",function(){state.filters.det=this.value;renderBody()});
@@ -90,7 +90,7 @@ function renderDetail(){
  var r=state.selected;if(!r){renderBody();return}
  var src=sourceOf(r),record=recordLabel(r),preview=state.preview;
  var dets=(r.detachments||[]).map(esc).join(" · ");
- root.innerHTML='<div class="comp-detail"><div class="comp-head"><div><button class="btn alt" data-comp-results>‹ Results</button></div><button class="btn alt" data-comp-back>My Lists</button></div><div><h2>'+esc(r.listName||r.heading||"Unnamed list")+'</h2><div class="comp-detailmeta"><span class="comp-chip">'+esc(r.faction||"Unknown faction")+'</span><span class="comp-chip">'+esc(record)+'</span><span class="comp-chip">'+(r.rtt?"RTT":"Grand Tournament")+'</span><span class="comp-chip">'+esc(r.forceDisposition||"No disposition")+'</span></div><p class="comp-meta">'+dets+'</p><p class="comp-sub">'+esc(src.title||"Tournament unavailable")+' · '+esc(dateLabel(src.published))+'</p><p class="comp-source">Original tournament: '+(src.url?'<a href="'+esc(src.url)+'" target="_blank" rel="noopener">'+esc(src.url)+'</a>':"No original link supplied")+'</p></div>'+
+ root.innerHTML='<div class="comp-detail"><div class="comp-head"><div><button class="btn alt" data-comp-results>‹ Results</button></div><button class="btn alt" data-comp-back>My Lists</button></div><div><h2>'+esc(r.listName||r.heading||"Unnamed list")+'</h2><div class="comp-detailmeta"><span class="comp-chip">'+esc(r.faction||"Unknown faction")+'</span><span class="comp-chip">'+esc(record)+'</span><span class="comp-chip">'+(r.rtt?"RTT":"Grand Tournament")+'</span><span class="comp-chip">'+esc(r.forceDisposition||"No disposition")+'</span></div><p class="comp-meta">'+dets+'</p><p class="comp-sub">'+esc(src.title||"Tournament unavailable")+' · '+esc(dateLabel(src.published))+'</p><p class="comp-source">Listhammer event page: '+(src.url?'<a href="'+esc(src.url)+'" target="_blank" rel="noopener">'+esc(src.url)+'</a>':"No original link supplied")+'</p></div>'+
  '<div class="comp-actions"><button class="btn" data-comp-prepare>Prepare import into Lists</button></div>'+
  (preview?previewHtml(preview):"")+
  '<details><summary>Original submitted army list</summary><pre class="comp-listtext">'+esc(r.listText||"No list text was supplied.")+'</pre></details>'+
@@ -150,7 +150,7 @@ function parseRecord(rec){
  });
  var disp=(D.disp||[]).find(function(x){return norm(x.n)===norm(rec.forceDisposition)});
  var parsed=[];
- for(var i=0;i<lines.length;i++){var h=parseHeader(lines[i]);if(!h)continue;var u=findUnit(h.name);if(u)parsed.push({line:i,h:h,u:u,group:0,role:null,models:h.count,enh:null,war:false,pick:{}});else if(norm(h.name)!=="strike force"&&!/^battle size/i.test(h.name)&&norm(h.name)!==norm(lines[0]))unmatched.push(h.name)}
+ for(var i=1;i<lines.length;i++){var h=parseHeader(lines[i]);if(!h)continue;var u=findUnit(h.name);if(u)parsed.push({line:i,h:h,u:u,group:0,role:null,models:h.count,enh:null,war:false,pick:{}});else if(norm(h.name)!=="strike force"&&!/^battle size/i.test(h.name)&&norm(h.name)!==norm(lines[0]))unmatched.push(h.name)}
  if(!parsed.length)return{ok:false,error:"No army units could be matched to the current 40kdc data."};
  var group=0;
  for(i=0;i<lines.length;i++){var gm=lines[i].match(/Attached\s+Unit\s+(\d+)/i);if(gm)group=+gm[1];var gp=parsed.find(function(x){return x.line===i});if(gp)gp.group=group}
