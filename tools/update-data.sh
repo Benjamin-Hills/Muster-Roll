@@ -10,6 +10,7 @@ npm init -y >/dev/null
 npm install --silent --no-audit --no-fund "@alpaca-software/40kdc-data@$V" esbuild
 cp data.json prev-data.json
 node export-data.mjs | head -1
+node export-missions.mjs
 node export-loadouts.mjs
 node export-crunch.mjs
 node build-engine.mjs index.html
