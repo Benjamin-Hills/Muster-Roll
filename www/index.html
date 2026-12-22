@@ -461,11 +461,16 @@ select,input[type=search],.entry .ctl select,.dsec .ctl label select{min-height:
       <p>Muster your army. Avoid the spoon.</p>
     </div>
     <div class="navbox"><button class="burger" id="menuBtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button>
-      <div class="menu" id="menu" role="menu" hidden><button role="menuitem" data-go="lists">My lists</button><button role="menuitem" data-go="competitive">Competitive lists</button><button role="menuitem" data-go="data">Game data updates</button><button role="menuitem" data-go="backup">Backup and sharing</button><button role="menuitem" data-go="about">About and notices</button><a role="menuitem" id="reportLink" href="#" target="_blank" rel="noopener">Report a problem</a></div></div>
+      <div class="menu" id="menu" role="menu" hidden><button role="menuitem" data-go="home">Home</button><button role="menuitem" data-go="lists">My lists</button><button role="menuitem" data-go="competitive">Competitive lists</button><button role="menuitem" data-go="missions">Missions</button><button role="menuitem" data-go="table-layouts">Table layouts</button><button role="menuitem" data-go="data">Game data updates</button><button role="menuitem" data-go="backup">Backup and sharing</button><button role="menuitem" data-go="about">About and notices</button><a role="menuitem" id="reportLink" href="#" target="_blank" rel="noopener">Report a problem</a></div></div>
   </header>
 
   <section class="page" id="pHome">
-    <div class="mission-home-cards" id="homeTiles"></div>
+    <div class="mission-home-cards" id="homeTiles" data-ready="1">
+      <button class="mission-home-card" type="button" data-home-lists><span class="mission-card-icon">☷</span><strong>MY LISTS</strong><small>Build, edit and manage your saved armies.</small><span>Open my lists ›</span></button>
+      <button class="mission-home-card" type="button" data-home-competitive><span class="mission-card-icon">🏆</span><strong>COMPETITIVE LISTS</strong><small>Browse successful tournament armies and import them.</small><span>Browse lists ›</span></button>
+      <button class="mission-home-card" type="button" data-home-missions><span class="mission-card-icon">⌖</span><strong>MISSIONS</strong><small>Mission cards, rules and matchup references.</small><span>Open missions ›</span></button>
+      <button class="mission-home-card" type="button" data-home-layouts><span class="mission-card-icon">▦</span><strong>TABLE LAYOUTS</strong><small>Measured battlefield maps for each matchup.</small><span>Browse layouts ›</span></button>
+    </div>
   </section>
 
   <section class="page" id="pLists" hidden>
@@ -14700,7 +14705,7 @@ function dlgAct(b){var a=b.dataset.act,id=+b.dataset.id,nm=$("dName")?$("dName")
   else if(a==="delete"){S.saved=S.saved.filter(function(x){return x.id!==id});if(S.cur===id){S.cur=null;S.fac=null}save();closeDlg();go("home")}}
 function dupList(id){var c=S.saved.filter(function(x){return x.id===id})[0];if(!c)return;
   S.saved.push({id:S.n++,name:c.name+" copy",fac:c.fac,L:JSON.parse(JSON.stringify(c.L)),ts:Date.now()});save();renderHome()}
-function goNav(v){if(v==="home")go("home");else if(v==="lists")go("lists");else if(v==="competitive")go("competitive");else if(v==="about")go("about");
+function goNav(v){if(v==="home")go("home");else if(v==="lists")go("lists");else if(v==="competitive")go("competitive");else if(v==="missions")go("missions");else if(v==="table-layouts"){go("missions");if(window.SpoonRackMissionOpen)window.SpoonRackMissionOpen("battlefields")}else if(v==="about")go("about");
   else if(v==="data")go("data");else if(v==="backup")go("backup");
   else go("build",v)}
 
@@ -15083,6 +15088,7 @@ function bind(){
   $("menu").addEventListener("click",function(ev){var b=ev.target.closest("button");if(!b)return;menuOpen(false);goNav(b.dataset.go)});
   document.addEventListener("click",function(ev){if(!$("menu").hidden&&!ev.target.closest(".navbox"))menuOpen(false)});
   on("brand","click",function(){go("home")});
+  $("homeTiles").addEventListener("click",function(ev){var b=ev.target.closest("button");if(!b)return;if(b.hasAttribute("data-home-lists"))go("lists");else if(b.hasAttribute("data-home-competitive"))go("competitive");else if(b.hasAttribute("data-home-missions"))go("missions");else if(b.hasAttribute("data-home-layouts")){go("missions");if(window.SpoonRackMissionOpen)window.SpoonRackMissionOpen("battlefields")}});
   on("newBtn","click",dlgNew);on("listsHomeBtn","click",function(){go("home")});
   on("dataHome","click",function(){go("home")});on("aboutLink","click",function(){go("about")});on("aboutHome","click",function(){go("home")});
   on("bkHome","click",function(){go("home")});
