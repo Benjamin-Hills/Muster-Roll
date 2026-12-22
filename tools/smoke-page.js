@@ -70,6 +70,7 @@ function runCompetitiveSmoke() {
     if (!imported.meta || imported.meta.record.losses !== 0) throw new Error("Competitive result metadata was not preserved");
     if (imported.meta.sourcePoints !== 2000 || !Number.isFinite(imported.meta.importedPoints)) throw new Error("Source and calculated points were not compared");
     if (imported.meta.pointsMatch !== false || !Array.isArray(imported.meta.legalityIssues)) throw new Error("Points mismatch or legality check was not recorded");
+    if (imported.meta.unmatched.length !== 0) throw new Error("List title or battle-size header was incorrectly reported as an unmatched unit");
     if (!imported.units[0].war) throw new Error("Warlord designation was not imported");
     if (imported.units[0].enh !== "lightning-descent-lions-of-the-emperor-adeptus-custodes") throw new Error("Plural enhancement label or suffix was not matched");
     if (imported.units[0].att !== imported.units[1].id) throw new Error("Leader was not attached to its bodyguard unit");
