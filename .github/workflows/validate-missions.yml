@@ -37,6 +37,8 @@ jobs:
         run: node tools/build-competitive-index.mjs
       - name: Validate competitive list inclusion rules and index integrity
         run: node tools/test-competitive-index.mjs
+      - name: Smoke-test mission navigation, reference rendering and map data
+        run: node tools/test-mission-ui.mjs
       - name: Smoke-test real competitive import formats and existing builder
         working-directory: www
         run: node ../tools/smoke-page.js index.html
