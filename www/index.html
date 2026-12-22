@@ -15308,10 +15308,10 @@ Promise.all([
     L.units.push(entry);current={entry:entry,lines:[line],group:attachedGroup,role:""};
     readEnhancement(line,entry);
   }
-  unitLines.forEach(function(line){
+  unitLines.forEach(function(line,lineIndex){
     var groupMatch=/^\s*attached\s+unit\s+(\d+)\s*$/i.exec(line);
     if(groupMatch){finish();attachedGroup=groupMatch[1];return}
-    var lineNm=nm(line),isUnit=/\(\s*\d+\s*(?:pts?|points)\s*\)/i.test(line),u=null;
+    var lineNm=nm(line),isUnit=lineIndex>0&&!/^\s*(?:strike force|incursion|onslaught|combat patrol)\b/i.test(line)&&/\(\s*\d+\s*(?:pts?|points)\s*\)/i.test(line),u=null;
     if(isUnit){for(var i=0;i<candidates.length;i++){if(lineNm.indexOf(nm(candidates[i].n))>=0){u=candidates[i];break}}}
     if(u){addUnit(line,u);return}
     if(isUnit&&line.trim())unmatched.push(line.trim().slice(0,180));
