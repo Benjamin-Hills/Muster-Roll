@@ -21,8 +21,17 @@ const slugFromUrl = value => {
   return match ? match[1] : "";
 };
 function recordOf(list) {
-  if (list.record && Number.isFinite(list.record.losses)) return list.record;
-  if (Array.isArray(list.games)) {
+  const valid = record =>
+    record &&
+    ["wins", "losses", "draws"].every(key =>
+      Number.isInteger(record[key]) && record[key] >= 0
+    ) &&
+    record.wins + record.losses + record.draws > 0;
+
+  // A placing, event attendance, or a partial record is not a match result.
+  // Require a complete W-L-D record and at least one played game.
+  if (valid(list.record)) return list.record;
+  if (Array.isArray(list.games) && list.games.length) {
     const record = { wins: 0, losses: 0, draws: 0 };
     for (const game of list.games) {
       const result = norm(game.result || game.outcome || game.record || "");
@@ -31,7 +40,7 @@ function recordOf(list) {
       else if (["draw", "drawn", "tie", "d"].includes(result)) record.draws++;
       else return null;
     }
-    return record;
+    return valid(record) ? record : null;
   }
   return null;
 }
