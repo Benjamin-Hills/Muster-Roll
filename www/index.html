@@ -15256,7 +15256,8 @@ Promise.all([
   if(!f||!D.fam[f.id])return{error:"This faction is not available in the current Spoon Rack game data."};
   var fid=f.id,c=createList(meta.listName||meta.heading||((meta.event||"Competitive")+" "+f.n),fid);
   S.cur=c.id;S.fac=fid;prefDets();
-  var L=c.L;L.size=/incursion/i.test(raw)?"incursion":"strike-force";
+  var L=c.L,battleSize=String(raw||"");
+  L.size=/\bonslaught\b/i.test(battleSize)?"onslaught":/\bcombat patrol\b/i.test(battleSize)?"combat-patrol":/\bincursion\b/i.test(battleSize)?"incursion":"strike-force";
   var notes=[],unmatched=[],detNames=meta.detachments||[];
   L.dets=detNames.map(function(n){var d=facDets().filter(function(x){return nm(x.n)===nm(n)})[0];if(!d)notes.push("Detachment not matched: "+n);return d&&d.id}).filter(Boolean);
   var disp=D.disp.filter(function(x){return nm(x.n)===nm(meta.disposition)})[0];
@@ -15312,9 +15313,9 @@ Promise.all([
     if(!current.explicitModels){
       var inferred=inferredModelCount(current);
       if(inferred!=null&&inferred!==current.entry.models){
-        var legal=nearestSize(I.unit[current.entry.key],inferred);
-        if(legal!==inferred)notes.push("Model count adjusted to a legal size for "+I.unit[current.entry.key].n+".");
-        current.entry.models=legal;
+        var legalSizes=sizes(I.unit[current.entry.key]);
+        current.entry.models=inferred;
+        if(legalSizes.indexOf(inferred)<0)notes.push("Imported model count ("+inferred+") for "+I.unit[current.entry.key].n+" is not a legal size in current game data; review before playing.");
       }
     }
     weaponPick(current);current.group=attachedGroup;sections.push(current);current=null;
@@ -15344,8 +15345,8 @@ Promise.all([
   }
   function addUnit(line,u){
     finish();
-    var cm=/(?:^|[\s:])(\d+)\s*x\s*/i.exec(line),count=cm?+cm[1]:(sizes(u)[0]||1),models=nearestSize(u,count);
-    if(models!==count)notes.push("Model count adjusted to a legal size for "+u.n+".");
+    var cm=/(?:^|[\s:])(\d+)\s*x\s*/i.exec(line),count=cm?+cm[1]:(sizes(u)[0]||1),models=count;
+    if(cm&&sizes(u).indexOf(models)<0)notes.push("Imported model count ("+models+") for "+u.n+" is not a legal size in current game data; review before playing.");
     var entry={id:L.n++,key:u.key,models:models,enh:null,war:/\bwarlord\b/i.test(line),att:null,pick:{}};
     L.units.push(entry);current={entry:entry,lines:[line],group:attachedGroup,role:"",explicitModels:!!cm};
     readEnhancement(line,entry);
