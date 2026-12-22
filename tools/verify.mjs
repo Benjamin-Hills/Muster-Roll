@@ -2,7 +2,9 @@
 import fs from "node:fs";
 import vm from "node:vm";
 const D = JSON.parse(fs.readFileSync("data.json", "utf8"));
-const LO = JSON.parse(fs.readFileSync("loadouts.json", "utf8"));\nconst M = JSON.parse(fs.readFileSync("missions.json", "utf8"));\nif (!Array.isArray(M.missions) || !M.missions.length || !Array.isArray(M.cards) || !M.cards.some(x => x.card_type === "primary") || !M.cards.some(x => x.card_type === "secondary") || !Array.isArray(M.matchups) || !M.matchups.length || !Array.isArray(M.deployments) || !M.deployments.length || !Array.isArray(M.layouts) || !M.layouts.length || !Array.isArray(M.dispositions) || !M.dispositions.length) throw new Error("Mission reference data is incomplete or unexpected");\nfor (const matchup of M.matchups) if (!M.missions.some(m => m.id === matchup.mission_id)) throw new Error("Mission matchup points to missing mission: " + matchup.id);
+const LO = JSON.parse(fs.readFileSync("loadouts.json", "utf8"));
+const M = JSON.parse(fs.readFileSync("missions.json", "utf8"));\nif (!Array.isArray(M.missions) || !M.missions.length || !Array.isArray(M.cards) || !M.cards.some(x => x.card_type === "primary") || !M.cards.some(x => x.card_type === "secondary") || !Array.isArray(M.matchups) || !M.matchups.length || !Array.isArray(M.deployments) || !M.deployments.length || !Array.isArray(M.layouts) || !M.layouts.length || !Array.isArray(M.dispositions) || !M.dispositions.length) throw new Error("Mission reference data is incomplete or unexpected");
+for (const matchup of M.matchups) if (!M.missions.some(m => m.id === matchup.mission_id)) throw new Error("Mission matchup points to missing mission: " + matchup.id);
 const html = fs.readFileSync(process.argv[2] ?? "muster-roll.html", "utf8");
 const eng = html.match(/<script id="muster-engine">\n([\s\S]*?)\n<\/script>/)[1];
 const ctx = { globalThis: {} }; ctx.globalThis = ctx; vm.createContext(ctx); vm.runInContext(eng, ctx);
