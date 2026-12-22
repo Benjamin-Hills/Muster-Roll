@@ -1,0 +1,29 @@
+name: Validate mission reference integration
+
+on:
+  pull_request:
+    paths:
+      - "tools/export-missions.mjs"
+      - "tools/update-data.sh"
+      - "tools/verify.mjs"
+      - "www/index.html"
+      - "www/missions.js"
+      - "www/missions.json"
+      - "www/sw.js"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Rebuild and validate against the current 40kdc-data package
+        run: bash tools/update-data.sh latest
