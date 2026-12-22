@@ -14534,6 +14534,7 @@ function go(p,v){window.SpoonRackGo=go;if((p==="build"||p==="game")&&!cur())p="h
   if(p==="home")renderHome();
   if(p==="build"){renderAll()}
   renderNav();try{window.scrollTo(0,0)}catch(e){}}
+window.SpoonRackGo=go;
 function openList(id){var c=S.saved.filter(function(x){return x.id===id})[0];if(!c)return;
   if(!D.fam[c.fac]){return}
   S.cur=id;S.fac=c.fac;prefDets();UI.q="";UI.setupOpen=false;UI.issOpen=false;UI.det=null;UI.fresh=true;$("exp").hidden=true;go("build","lib")}
