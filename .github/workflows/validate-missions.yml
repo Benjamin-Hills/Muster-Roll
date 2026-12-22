@@ -10,6 +10,12 @@ on:
       - "www/missions.js"
       - "www/missions.json"
       - "www/sw.js"
+      - "www/competitive.js"
+      - "www/competitive-index.json"
+      - "tools/build-competitive-index.mjs"
+      - "tools/test-competitive-index.mjs"
+      - "tools/smoke-page.js"
+      - ".github/workflows/refresh-competitive-lists.yml"
   workflow_dispatch:
 
 permissions:
@@ -27,3 +33,10 @@ jobs:
           package-manager-cache: false
       - name: Rebuild and validate against the current 40kdc-data package
         run: bash tools/update-data.sh latest
+      - name: Build the competitive list index from both corpus sources
+        run: node tools/build-competitive-index.mjs
+      - name: Validate competitive list inclusion rules and index integrity
+        run: node tools/test-competitive-index.mjs
+      - name: Smoke-test real competitive import formats and existing builder
+        working-directory: www
+        run: node ../tools/smoke-page.js index.html
