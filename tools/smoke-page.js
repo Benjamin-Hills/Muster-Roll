@@ -94,7 +94,6 @@ function runCompetitiveSmoke() {
 }
 
 async function runRealCompetitiveCorpusSmoke() {
-  const index = JSON.parse(fs.readFileSync("competitive-index.json", "utf8"));
   const response = await nativeFetch("https://raw.githubusercontent.com/N041M/grimstat-corpus/main/listhammer/lists-2026-12.json", {
     signal: AbortSignal.timeout(45000)
   });
@@ -102,16 +101,31 @@ async function runRealCompetitiveCorpusSmoke() {
   const source = await response.json();
   const selected = [];
   const factions = new Set();
-  for (const record of index.records) {
-    if (record.source !== "Listhammer" || record.month !== "2026-12" || factions.has(record.faction)) continue;
-    factions.add(record.faction);
-    selected.push(record);
+  for (const original of source.lists) {
+    if (!original.faction || factions.has(original.faction) || !original.listText) continue;
+    factions.add(original.faction);
+    const sourceInfo = original.source || {};
+    selected.push({
+      original,
+      meta: {
+        faction: original.faction,
+        listName: original.listName || original.heading || "Competitive import test",
+        heading: original.heading || "",
+        detachments: original.detachments || [],
+        disposition: original.forceDisposition || original.disposition || "",
+        record: original.record || { wins: 0, losses: 0, draws: 0 },
+        source: "Listhammer",
+        event: sourceInfo.title || original.event || "",
+        eventDate: sourceInfo.published || original.eventDate || "",
+        sourceUrl: sourceInfo.url || original.sourceUrl || ""
+      }
+    });
   }
   let matched = 0, unmatched = 0, sourcePointTotals = 0, pointsMatches = 0;
   const importedIds = new Set();
-  for (const record of selected) {
-    const original = source.lists[record.sourceIndex];
-    if (!original || !original.listText) throw new Error("Missing real list text for " + record.faction);
+  for (const sample of selected) {
+    const original = sample.original;
+    const record = sample.meta;
     const result = global.MusterTest.importCompetitive(record, original.listText);
     if (result.error) throw new Error(record.faction + " import failed: " + result.error);
     if (!result.id || importedIds.has(result.id)) throw new Error("Real list import did not create a unique new list");
