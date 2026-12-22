@@ -53,7 +53,7 @@ await new Promise(resolve => setTimeout(resolve, 0));
 assert.match(element("missionRoot").innerHTML, /TABLE LAYOUTS/, "dedicated table-layout page should have its own heading");
 assert.doesNotMatch(element("missionRoot").innerHTML, /Primary Missions|Secondary Missions|Matrix/, "table layouts page must not show mission navigation");
 assert.match(element("missionRoot").innerHTML, /Combined deployment \+ terrain map/, "battlefield layouts should be available");
-const backButton = { hasAttribute: name => name === "data-mission-missions" };
+const backButton = { dataset: {}, hasAttribute: name => name === "data-mission-missions" };
 element("missionRoot").handlers.click({ target: { closest: selector => selector === "[data-map-expand]" ? null : backButton } });
 assert.deepEqual(calls, ["missions"], "table-layout back control should return to the mission reference");
 console.log("MISSION UI SMOKE OK: separate missions/table-layout pages, direct dashboard/dropdown routes, layouts and back navigation");
