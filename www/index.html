@@ -15335,7 +15335,7 @@ Promise.all([
   var base=c.name,k=1;while(S.saved.some(function(x){return x.id!==c.id&&x.name===c.name&&x.fac===c.fac}))c.name=base+" ("+(++k)+")";
   save();openList(c.id);
   return{id:c.id,matched:L.units.length,notes:notes};
-},getCurrentImport:function(){var c=cur();return c&&c.L&&c.L.importRaw?{raw:c.L.importRaw,meta:c.L.importMeta||{}}:null}}}catch(x){}
+},getCurrentImport:function(){var c=cur();return c&&c.L&&c.L.importRaw?{raw:c.L.importRaw,meta:c.L.importMeta||{},units:c.L.units.map(function(e){return{key:e.key,models:e.models,enh:e.enh,war:e.war,pick:e.pick||{},att:e.att}})}:null}}}catch(x){}
 }).catch(function(e){$("lib").innerHTML='<div class="empty">Could not load the dataset ('+esc(e&&e.message)+').</div>'});
 })();
 </script>
