@@ -14581,7 +14581,7 @@ function go(p,v){window.SpoonRackGo=go;if((p==="build"||p==="game")&&!cur())p="h
   $("pHome").hidden=p!=="home";$("pLists").hidden=p!=="lists";$("pMissions").hidden=p!=="missions";$("pCompetitive").hidden=p!=="competitive";$("pBuild").hidden=p!=="build";$("pAbout").hidden=p!=="about";$("pData").hidden=p!=="data";$("pBackup").hidden=p!=="backup";$("pGame").hidden=p!=="game";
   try{document.body.classList.toggle("gm",p==="game");document.body.classList.toggle("bd",p==="build")}catch(e){}wake(p==="game");if(p!=="build"){closeEnh();closePicker();UI.det=null;$("detail").hidden=true}
   if(p==="game")renderGame();
-  if(p==="missions"&&window.SpoonRackMissionRender)window.SpoonRackMissionRender();
+  if(p==="missions"){if(window.SpoonRackMissionRender)window.SpoonRackMissionRender();else{var missionHost=$("missionRoot");if(missionHost)missionHost.innerHTML='<section class="mission-panel"><h2>MISSIONS COULD NOT START</h2><p>The mission reference script did not load. Please refresh the page when online. Your saved lists have not been changed.</p></section>'}}
   if(p==="lists")renderHome();
   if(p==="competitive"&&window.SpoonRackCompetitiveRender)window.SpoonRackCompetitiveRender();
   if(p==="build"){renderAll();if(window.SpoonRackCompetitiveShowOriginal&&window.MusterTest)window.SpoonRackCompetitiveShowOriginal(window.MusterTest.getCurrentImport())}
