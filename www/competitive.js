@@ -69,7 +69,7 @@
     drawShell();
   }
   function shell() {
-    return '<div class="comp-head"><div><h2>Competitive lists</h2><p>Browse undefeated and one-loss tournament lists, then bring one into your own builder.</p></div><button class="btn alt" id="compRefresh">Refresh data</button></div>' +
+    return '<div class="comp-head"><div><h2>Competitive lists</h2><p>Browse undefeated and one-loss tournament lists, then bring one into your own builder.</p></div><button class="btn alt" id="compRefresh">Reload data</button></div>' +
       '<div id="compUpdated" class="comp-updated"></div><div id="compSourceNote"></div>' +
       '<div class="comp-filters">' +
       '<label>Search<input id="compSearch" type="search" placeholder="List, event, faction or detachment"></label>' +
@@ -110,7 +110,7 @@
       return;
     }
     var mhq = state.data.sources && state.data.sources.miniheadquarters;
-    var note = "Sources: <a href=\"https://listhammer.info\" target=\"_blank\" rel=\"noopener\">Listhammer</a> and <a href=\"https://miniheadquarters.com\" target=\"_blank\" rel=\"noopener\">MiniHeadQuarters</a>. Original event links are retained.";
+    var note = "Sources: <a href=\"https://listhammer.info\" target=\"_blank\" rel=\"noopener\">Listhammer</a> and <a href=\"https://miniheadquarters.com\" target=\"_blank\" rel=\"noopener\">MiniHeadQuarters</a>. Original event links are retained. <a href=\"https://github.com/Wooden-Spoon-Warriors/The-Spoon-Rack/actions/workflows/refresh-competitive-lists.yml\" target=\"_blank\" rel=\"noopener\">Run a manual source refresh in GitHub</a>.";
     if (!mhq || !mhq.records) note += " MiniHeadQuarters has not yet published its monthly list files in the corpus index, so those lists will appear when the feed is available.";
     $("compSourceNote").innerHTML = '<div class="comp-source-note">' + note + '</div>';
     fillSelects();
