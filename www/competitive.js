@@ -233,9 +233,11 @@
       if (setup && setup.parentNode) setup.parentNode.insertBefore(old, setup.nextSibling);
     }
     var meta = info.meta || {};
-    var pointsNote = meta.sourcePoints == null
-      ? "Imported points: " + meta.importedPoints + " (source total not found)."
-      : "Points check: source " + meta.sourcePoints + " pts; imported " + meta.importedPoints + " pts; " + (meta.pointsMatch ? "match." : "mismatch.");
+    var pointsNote = "Current points: " + meta.importedPoints + " / " + (meta.currentLimit || 2000) + ". " +
+      (meta.pointsStatus === "over" ? "Over the current limit by " + meta.pointsDelta + " pts." :
+       meta.pointsStatus === "under" ? meta.pointsDelta * -1 + " pts under the current limit." :
+       "Exactly on the current points limit.") +
+      (meta.sourcePoints != null ? " Original submitted total: " + meta.sourcePoints + " pts." : " Original submitted total not stated separately.");
     var issueCount = (meta.legalityIssues || []).length;
     var legalityNote = issueCount ? "Builder checks found " + issueCount + " issue(s). Review the list warnings below."
       : "Builder checks found no legality issues.";
