@@ -35,7 +35,7 @@ function runCompetitiveSmoke() {
   try {
     const raw = [
       "Custodes Test",
-      "Army points: 2000",
+      "Army points: 9999",
       "Adeptus Custodes",
       "Lions of the Emperor (1 Detachment Point)",
       "Disruption",
@@ -78,8 +78,8 @@ function runCompetitiveSmoke() {
     const imported = global.MusterTest.getCurrentImport();
     if (!imported || imported.raw !== raw) throw new Error("Original submitted list text was not preserved");
     if (!imported.meta || imported.meta.record.losses !== 0) throw new Error("Competitive result metadata was not preserved");
-    if (imported.meta.sourcePoints !== 2000 || !Number.isFinite(imported.meta.importedPoints)) throw new Error("Original and current points were not recorded");
-    if (imported.meta.currentLimit !== 2000 || imported.meta.pointsDelta !== imported.meta.importedPoints - 2000) throw new Error("Current points difference from the Strike Force limit was not calculated");
+    if (imported.meta.sourcePoints !== 9999 || !Number.isFinite(imported.meta.importedPoints)) throw new Error("Original and current points were not recorded");
+    if (imported.meta.currentLimit !== 2000 || imported.meta.pointsDelta !== imported.meta.importedPoints - 2000) throw new Error("Current points difference from the Strike Force limit was not calculated independently of the historical 9999-point total");
     if (imported.meta.pointsStatus !== (imported.meta.pointsDelta > 0 ? "over" : imported.meta.pointsDelta < 0 ? "under" : "at-limit") || !Array.isArray(imported.meta.legalityIssues)) throw new Error("Current over/under status or legality check was not recorded");
     if (imported.meta.unmatched.length !== 0) throw new Error("List title or battle-size header was incorrectly reported as an unmatched unit");
     if (!imported.units[0].war) throw new Error("Warlord designation was not imported");
