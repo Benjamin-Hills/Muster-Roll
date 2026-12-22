@@ -16,9 +16,10 @@ for (const item of data.records) {
   if (!item.faction || !item.sourceFile || !Number.isInteger(item.sourceIndex) || item.sourceIndex < 0) {
     throw new Error("Incomplete list metadata: " + item.id);
   }
-  if (!item.record || !Number.isFinite(item.record.wins) || !Number.isFinite(item.record.losses) ||
-      !Number.isFinite(item.record.draws) || item.record.wins < 0 || item.record.losses < 0 ||
-      item.record.draws < 0 || item.record.losses > 1) {
+  if (!item.record ||
+      !["wins", "losses", "draws"].every(key => Number.isInteger(item.record[key]) && item.record[key] >= 0) ||
+      item.record.wins + item.record.losses + item.record.draws < 1 ||
+      item.record.losses > 1) {
     throw new Error("Non-qualifying or invalid record in index: " + item.id);
   }
   if (!Array.isArray(item.detachments)) throw new Error("Detachments are not an array: " + item.id);
@@ -47,8 +48,10 @@ for (const [file, items] of byFile) {
       throw new Error("Faction mismatch between index and source list: " + item.id);
     }
     const record = sourceList.record;
-    if (record && Number.isFinite(record.losses) && record.losses !== item.record.losses) {
-      throw new Error("Record mismatch between index and source list: " + item.id);
+    if (!record ||
+        !["wins", "losses", "draws"].every(key => Number.isInteger(record[key])) ||
+        ["wins", "losses", "draws"].some(key => record[key] !== item.record[key])) {
+      throw new Error("Missing, incomplete, or mismatched source result: " + item.id);
     }
   }
 }
