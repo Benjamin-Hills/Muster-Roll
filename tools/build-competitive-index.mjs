@@ -61,6 +61,7 @@ function normalizeList(list, source, month, sourceFile, sourceIndex, event, plac
     detachments: list.detachments || [],
     disposition: list.forceDisposition || list.disposition || "",
     record: { wins: record.wins || 0, losses: record.losses || 0, draws: record.draws || 0 },
+    rounds: record.wins + record.losses + record.draws,
     placing: Number.isFinite(placing) ? placing : null,
     placeMatch: placeMatch || "source",
     event: event?.name || sourceInfo.title || list.event || "",
@@ -71,7 +72,6 @@ function normalizeList(list, source, month, sourceFile, sourceIndex, event, plac
   };
 }
 
-const rootIndex = await json(BASE + "index.json");
 const listhammerIndex = await json(BASE + "listhammer/index.json");
 const listhammerFiles = (listhammerIndex.files || []).slice(0, MAX_MONTHS);
 const records = [];
@@ -130,40 +130,13 @@ for (const file of listhammerFiles) {
   monthStats[file.month] = { lists: lists.length, qualifying };
 }
 
-// MiniHeadQuarters' CC BY collection is published at the corpus root when available.
-// Do not invent a W-L record from placing alone: the agreed browser includes only 0-loss
-// and 1-loss lists, so an entry without a usable record is deliberately excluded.
-let miniHeadquartersCount = 0;
-for (const file of (rootIndex.files || []).slice(0, MAX_MONTHS)) {
-  const month = file.month || (/\d{4}-\d{2}/.exec(file.name || "") || [])[0] || "unknown";
-  const doc = await json(BASE + file.name);
-  const lists = doc.lists || [];
-  lists.forEach((list, sourceIndex) => {
-    const normalized = normalizeList(
-      list,
-      { id: "miniheadquarters", name: "MiniHeadQuarters" },
-      month,
-      file.name,
-      sourceIndex,
-      list.event || list.tournament || null,
-      list.placing ?? list.rank ?? null,
-      "source"
-    );
-    if (normalized) {
-      records.push(normalized);
-      miniHeadquartersCount++;
-    }
-  });
-}
-
 records.sort((a, b) =>
   String(b.eventDate).localeCompare(String(a.eventDate)) ||
   String(a.faction).localeCompare(String(b.faction)) ||
   String(a.heading).localeCompare(String(b.heading))
 );
 
-const generatedAt = [rootIndex.generatedAt, listhammerIndex.generatedAt]
-  .filter(Boolean).sort().at(-1) || new Date().toISOString();
+const generatedAt = listhammerIndex.generatedAt || new Date().toISOString();
 
 const output = {
   format: "spoon-rack-competitive-index",
@@ -171,7 +144,6 @@ const output = {
   generatedAt,
   upstream: {
     repository: "N041M/grimstat-corpus",
-    rootGeneratedAt: rootIndex.generatedAt || null,
     listhammerGeneratedAt: listhammerIndex.generatedAt || null
   },
   sources: {
@@ -180,16 +152,10 @@ const output = {
       url: "https://listhammer.info",
       records: records.filter(item => item.source === "Listhammer").length,
       months: monthStats
-    },
-    miniheadquarters: {
-      name: "MiniHeadQuarters",
-      url: "https://miniheadquarters.com",
-      records: miniHeadquartersCount,
-      status: miniHeadquartersCount ? "available" : "not-currently-published"
     }
   },
   records
 };
 
 await writeFile(OUT, JSON.stringify(output));
-console.log(`Wrote ${records.length} competitive lists (${miniHeadquartersCount} MiniHeadQuarters).`);
+console.log(`Wrote ${records.length} Listhammer competitive lists.`);
