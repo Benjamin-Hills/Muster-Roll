@@ -364,6 +364,53 @@ select,input[type=search],.entry .ctl select,.dsec .ctl label select{min-height:
 .prow .nm .lnk{display:inline-flex;align-items:center;min-height:var(--tap)}
 .foot .lnk{min-height:var(--tap)}
 </style>
+<style id="mission-reference-styles">
+.mission-home-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0 20px}
+.mission-home-card{min-height:150px;text-align:left;display:grid;align-content:start;gap:7px;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-box);color:var(--ink)}
+.mission-home-card strong{font-family:var(--f-head);font-size:1.45rem;letter-spacing:.04em}
+.mission-home-card small,.mission-home-card>span:last-child{color:var(--mute);font-size:.82rem}
+.mission-card-icon{font-size:1.55rem;color:var(--accent)}
+#pMissions{max-width:900px;margin:14px auto 28px}
+.mission-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:10px 0 16px}
+.mission-top h2,.mission-detail-head h2{font-family:var(--f-head);font-size:1.7rem;text-transform:uppercase;margin:2px 0}
+.mission-kicker,.mission-detail-head>span{font-size:.72rem;letter-spacing:.08em;color:var(--mute);font-weight:700}
+.mission-tabs{display:flex;gap:7px;overflow-x:auto;padding:2px 0 10px;margin-bottom:8px}
+.mission-tabs button{white-space:nowrap}
+.mission-search{display:grid;gap:5px;margin:12px 0}
+.mission-search span,.mission-selects label{font-size:.82rem;color:var(--mute)}
+.mission-search input,.mission-selects select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--panel);color:var(--ink)}
+.mission-tile-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr));gap:9px}
+.mission-tile{display:grid;gap:7px;text-align:left;padding:13px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-box);min-width:0}
+.mission-tile strong{font-family:var(--f-head);font-size:1.12rem;text-transform:uppercase}
+.mission-tile-kicker,.mission-tile-arrow{font-size:.75rem;color:var(--mute)}
+.mission-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 14px}
+.mission-actions span,.mission-note,.mission-credit{font-size:.8rem;color:var(--mute)}
+.mission-credit{margin-top:18px}
+.mission-detail-head{padding:14px 0 18px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.mission-detail-head small{color:var(--mute)}
+.mission-panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-box);padding:14px;margin:12px 0;display:grid;gap:10px}
+.mission-panel h3{font-family:var(--f-head);font-size:1.12rem;text-transform:uppercase;margin:0}
+.mission-panel p{margin:0;line-height:1.5}
+.mission-awards{display:grid;gap:7px}
+.mission-award{padding:9px 10px;background:var(--panel2);border-radius:var(--r-ctl);font-size:.88rem}
+.mission-cap-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mission-cap-grid>div{padding:10px;background:var(--panel2);border-radius:var(--r-ctl);display:grid;gap:3px}
+.mission-cap-grid strong{font-family:var(--f-head);font-size:1.3rem}
+.mission-cap-grid span{font-size:.75rem;color:var(--mute)}
+.mission-selects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mission-selects label{display:grid;gap:5px}
+.mission-match{display:grid;gap:8px;padding:12px;background:var(--panel2);border-radius:var(--r-ctl)}
+.mission-match span{font-size:.78rem;color:var(--mute)}
+.mission-match strong{font-family:var(--f-head);font-size:1.25rem;text-transform:uppercase}
+.mission-disposition{padding:9px 0;border-bottom:1px solid var(--line)}
+.mission-disposition:last-child{border:0}
+.mission-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.75rem;color:var(--mute)}
+.mission-map{display:block;width:100%;max-height:520px;aspect-ratio:60/44;background:#b9a88e;border-radius:8px;color:var(--ink)}
+.mission-piece-list{display:grid;gap:7px}
+.mission-piece-list>div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:.84rem}
+.mission-piece-list span{color:var(--mute);text-align:right}
+@media(max-width:480px){.mission-home-cards{grid-template-columns:1fr 1fr;gap:8px}.mission-home-card{padding:12px;min-height:145px}.mission-home-card strong{font-size:1.25rem}.mission-selects{grid-template-columns:1fr}.mission-piece-list>div{display:grid;gap:2px}.mission-piece-list span{text-align:left}}
+</style>
 </head><body>
 <div class="wrap">
   <header class="top">
@@ -380,6 +427,8 @@ select,input[type=search],.entry .ctl select,.dsec .ctl label select{min-height:
     <div class="lcards" id="saved"></div>
 
   </section>
+
+  <section class="page" id="pMissions" hidden><div id="missionRoot"></div></section>
 
   <section class="page" id="pBuild" hidden>
     <div class="bbar" id="bbar">
@@ -14477,13 +14526,15 @@ function renderGame(){var c=cur();if(!c)return;var L=c.L,g=G(),C=calc();
   Array.prototype.forEach.call($("gTabs").children,function(b){b.setAttribute("aria-pressed",String(b.dataset.gtab===g.tab))});
   $("gBody").innerHTML=g.tab==="rules"?gRules():g.tab==="strats"?gStrats():gUnits(C)}
 function enterGame(id){openList(id);var c=cur();if(!c||UI.page!=="build")return;UI.gopen={};UI.gab={};go("game")}
-function go(p,v){if((p==="build"||p==="game")&&!cur())p="home";UI.page=p;if(v)UI.view=v;
-  $("pHome").hidden=p!=="home";$("pBuild").hidden=p!=="build";$("pAbout").hidden=p!=="about";$("pData").hidden=p!=="data";$("pBackup").hidden=p!=="backup";$("pGame").hidden=p!=="game";
+function go(p,v){window.SpoonRackGo=go;if((p==="build"||p==="game")&&!cur())p="home";UI.page=p;if(v)UI.view=v;
+  $("pHome").hidden=p!=="home";$("pMissions").hidden=p!=="missions";$("pBuild").hidden=p!=="build";$("pAbout").hidden=p!=="about";$("pData").hidden=p!=="data";$("pBackup").hidden=p!=="backup";$("pGame").hidden=p!=="game";
   try{document.body.classList.toggle("gm",p==="game");document.body.classList.toggle("bd",p==="build")}catch(e){}wake(p==="game");if(p!=="build"){closeEnh();closePicker();UI.det=null;$("detail").hidden=true}
   if(p==="game")renderGame();
+  if(p==="missions"&&window.SpoonRackMissionRender)window.SpoonRackMissionRender();
   if(p==="home")renderHome();
   if(p==="build"){renderAll()}
   renderNav();try{window.scrollTo(0,0)}catch(e){}}
+window.SpoonRackGo=go;
 function openList(id){var c=S.saved.filter(function(x){return x.id===id})[0];if(!c)return;
   if(!D.fam[c.fac]){return}
   S.cur=id;S.fac=c.fac;prefDets();UI.q="";UI.setupOpen=false;UI.issOpen=false;UI.det=null;UI.fresh=true;$("exp").hidden=true;go("build","lib")}
@@ -15168,4 +15219,5 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
+<script src="missions.js"></script>
 </body></html>
