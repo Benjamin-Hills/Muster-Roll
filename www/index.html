@@ -15386,15 +15386,11 @@ Promise.all([
   L.n=Math.max(L.n,L.units.reduce(function(m,e){return Math.max(m,e.id||0)},0)+1);
   if(unmatched.length)notes.push(unmatched.length+" list entries could not be matched; the original text is preserved below.");
   if(!L.units.length)notes.push("No units could be matched automatically.");
-  var firstLine=String(raw||"").split(/\r?\n/)[0]||"";
-  var pointMatch=/\(\s*([\d,]+)\s*(?:points?|pts?)\s*\)/i.exec(firstLine)||/(?:army\s+points|total\s+points)\s*[:=]\s*([\d,]+)/i.exec(String(raw||""));
+  var pointMatch=/(?:army\s+points|total\s+points|points\s+total)\s*[:=]\s*([\d,]+)/i.exec(String(raw||""));
   var sourcePoints=pointMatch?parseInt(pointMatch[1].replace(/,/g,""),10):null;
-  var importedCalc=calc(),legality=check(importedCalc);
-  if(sourcePoints!=null&&sourcePoints!==importedCalc.total){
-    notes.push("Points check: the source list states "+sourcePoints+" pts; the imported list calculates to "+importedCalc.total+" pts. Review unmatched units, enhancements and wargear.");
-  }
+  var importedCalc=calc(),currentLimit=LIM[L.size].pts,pointsDelta=importedCalc.total-currentLimit,legality=check(importedCalc);
   legality.forEach(function(issue){notes.push("Legality: "+issue.m)});
-  L.importMeta={source:meta.source,event:meta.event,eventDate:meta.eventDate,record:meta.record,placing:meta.placing,sourceUrl:meta.sourceUrl||meta.eventUrl,warnings:notes,unmatched:unmatched,sourcePoints:sourcePoints,importedPoints:importedCalc.total,pointsMatch:sourcePoints==null?null:sourcePoints===importedCalc.total,legalityIssues:legality};
+  L.importMeta={source:meta.source,event:meta.event,eventDate:meta.eventDate,record:meta.record,placing:meta.placing,sourceUrl:meta.sourceUrl||meta.eventUrl,warnings:notes,unmatched:unmatched,sourcePoints:sourcePoints,importedPoints:importedCalc.total,currentLimit:currentLimit,pointsDelta:pointsDelta,pointsStatus:pointsDelta>0?"over":pointsDelta<0?"under":"at-limit",legalityIssues:legality};
   L.importRaw=String(raw||"");
   var base=c.name,k=1;while(S.saved.some(function(x){return x.id!==c.id&&x.name===c.name&&x.fac===c.fac}))c.name=base+" ("+(++k)+")";
   save();openList(c.id);
