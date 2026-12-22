@@ -97,7 +97,6 @@ function init(){
    }
   });
  }
-}
  root.addEventListener("click",function(e){if(e.target.closest("[data-map-expand]")){openMapFullscreen();return}var b=e.target.closest("button");if(!b)return;if(b.dataset.missionTab){tab=b.dataset.missionTab;selected=null;search="";render()}else if(b.hasAttribute("data-mission-home")){selected=null;search="";if(window.SpoonRackGo)window.SpoonRackGo("home")}else if(b.hasAttribute("data-mission-back")){selected=null;render()}else if(b.hasAttribute("data-mission-retry")){db=null;render()}else if(b.hasAttribute("data-mission-random")){var a=db.cards.filter(function(x){return x.card_type==="secondary"});if(a.length){var c=a[Math.floor(Math.random()*a.length)];selected={kind:"secondary",id:c.id};render()}}else if(b.dataset.missionOpen){selected={kind:b.dataset.missionKind,id:b.dataset.missionOpen};render()}});
  root.addEventListener("dblclick",function(e){if(e.target.closest(".mission-accurate-map"))openMapFullscreen()});root.addEventListener("touchend",function(e){if(!e.target.closest(".mission-accurate-map"))return;var now=Date.now();if(now-lastMapTap<360){e.preventDefault();openMapFullscreen();lastMapTap=0}else lastMapTap=now},{passive:false});document.addEventListener("keydown",function(e){if(e.key==="Escape")closeMapFullscreen()});
  root.addEventListener("input",function(e){if(e.target.id==="missionSearch"){var pos=e.target.selectionStart;search=e.target.value;render();var n=root.querySelector("#missionSearch");if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}}});
