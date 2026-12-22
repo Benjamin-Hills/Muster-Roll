@@ -461,16 +461,17 @@ select,input[type=search],.entry .ctl select,.dsec .ctl label select{min-height:
       <p>Muster your army. Avoid the spoon.</p>
     </div>
     <div class="navbox"><button class="burger" id="menuBtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button>
-      <div class="menu" id="menu" role="menu" hidden><button role="menuitem" data-go="home">My lists</button><button role="menuitem" data-go="data">Game data updates</button><button role="menuitem" data-go="backup">Backup and sharing</button><button role="menuitem" data-go="about">About and notices</button><a role="menuitem" id="reportLink" href="#" target="_blank" rel="noopener">Report a problem</a></div></div>
+      <div class="menu" id="menu" role="menu" hidden><button role="menuitem" data-go="home">My lists</button><button role="menuitem" data-go="competitive">Competitive lists</button><button role="menuitem" data-go="data">Game data updates</button><button role="menuitem" data-go="backup">Backup and sharing</button><button role="menuitem" data-go="about">About and notices</button><a role="menuitem" id="reportLink" href="#" target="_blank" rel="noopener">Report a problem</a></div></div>
   </header>
 
   <section class="page" id="pHome">
-    <div class="homehead"><h2>My lists</h2><button class="btn" id="newBtn">New list</button></div>
+    <div class="homehead"><h2>My lists</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn alt" id="competitiveHomeBtn">Competitive lists</button><button class="btn" id="newBtn">New list</button></div></div>
     <div class="lcards" id="saved"></div>
 
   </section>
 
   <section class="page" id="pMissions" hidden><div id="missionRoot"></div></section>
+  <section class="page" id="pCompetitive" hidden><div id="competitiveRoot"></div></section>
 
   <section class="page" id="pBuild" hidden>
     <div class="bbar" id="bbar">
@@ -14425,7 +14426,7 @@ function renderHome(){
       '<div class="row2"><span class="meta"><span class="num">'+s.pts+' / '+lim.pts+' pts</span> \u00b7 '+s.units+' unit'+(s.units===1?"":"s")+(s.ok?(s.err?' \u00b7 <span class="bad">'+s.err+' issue'+(s.err>1?"s":"")+'</span>':(s.units?' \u00b7 <span class="good">legal</span>':'')):' \u00b7 <span class="bad">faction not in data</span>')+'</span></div>'+
       '<div class="acts"><button data-open="'+c.id+'">Edit</button><button data-play="'+c.id+'">Game mode</button><button data-ren="'+c.id+'">Rename</button><button data-dupl="'+c.id+'">Duplicate</button><button data-shr="' + c.id + '">Share</button><button class="danger" data-del="'+c.id+'">Delete</button></div></div>'}).join(""):
     '<div class="empty" style="grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-box)">No saved lists yet. Press New list to start your first one.</div>'}
-function renderNav(){var now=UI.page==="home"?"home":UI.page==="about"?"about":UI.page==="data"?"data":UI.page==="backup"?"backup":"";
+function renderNav(){var now=UI.page==="home"?"home":UI.page==="competitive"?"competitive":UI.page==="about"?"about":UI.page==="data"?"data":UI.page==="backup"?"backup":"";
   Array.prototype.forEach.call($("menu").children,function(b){if(b.dataset.go===now)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")})}
 function menuOpen(o){$("menu").hidden=!o;$("menuBtn").setAttribute("aria-expanded",String(o))}
 /* ---------- game mode ---------- */
@@ -14569,12 +14570,13 @@ function renderGame(){var c=cur();if(!c)return;var L=c.L,g=G(),C=calc();
   $("gBody").innerHTML=g.tab==="rules"?gRules():g.tab==="strats"?gStrats():gUnits(C)}
 function enterGame(id){openList(id);var c=cur();if(!c||UI.page!=="build")return;UI.gopen={};UI.gab={};go("game")}
 function go(p,v){window.SpoonRackGo=go;if((p==="build"||p==="game")&&!cur())p="home";UI.page=p;if(v)UI.view=v;
-  $("pHome").hidden=p!=="home";$("pMissions").hidden=p!=="missions";$("pBuild").hidden=p!=="build";$("pAbout").hidden=p!=="about";$("pData").hidden=p!=="data";$("pBackup").hidden=p!=="backup";$("pGame").hidden=p!=="game";
+  $("pHome").hidden=p!=="home";$("pMissions").hidden=p!=="missions";$("pCompetitive").hidden=p!=="competitive";$("pBuild").hidden=p!=="build";$("pAbout").hidden=p!=="about";$("pData").hidden=p!=="data";$("pBackup").hidden=p!=="backup";$("pGame").hidden=p!=="game";
   try{document.body.classList.toggle("gm",p==="game");document.body.classList.toggle("bd",p==="build")}catch(e){}wake(p==="game");if(p!=="build"){closeEnh();closePicker();UI.det=null;$("detail").hidden=true}
   if(p==="game")renderGame();
   if(p==="missions"&&window.SpoonRackMissionRender)window.SpoonRackMissionRender();
   if(p==="home")renderHome();
-  if(p==="build"){renderAll()}
+  if(p==="competitive"&&window.SpoonRackCompetitiveRender)window.SpoonRackCompetitiveRender();
+  if(p==="build"){renderAll();if(window.SpoonRackCompetitiveShowOriginal&&window.MusterTest)window.SpoonRackCompetitiveShowOriginal(window.MusterTest.getCurrentImport())}
   renderNav();try{window.scrollTo(0,0)}catch(e){}}
 window.SpoonRackGo=go;
 function openList(id){var c=S.saved.filter(function(x){return x.id===id})[0];if(!c)return;
@@ -14695,7 +14697,7 @@ function dlgAct(b){var a=b.dataset.act,id=+b.dataset.id,nm=$("dName")?$("dName")
   else if(a==="delete"){S.saved=S.saved.filter(function(x){return x.id!==id});if(S.cur===id){S.cur=null;S.fac=null}save();closeDlg();go("home")}}
 function dupList(id){var c=S.saved.filter(function(x){return x.id===id})[0];if(!c)return;
   S.saved.push({id:S.n++,name:c.name+" copy",fac:c.fac,L:JSON.parse(JSON.stringify(c.L)),ts:Date.now()});save();renderHome()}
-function goNav(v){if(v==="home")go("home");else if(v==="about")go("about");
+function goNav(v){if(v==="home")go("home");else if(v==="competitive")go("competitive");else if(v==="about")go("about");
   else if(v==="data")go("data");else if(v==="backup")go("backup");
   else go("build",v)}
 
@@ -15247,7 +15249,92 @@ Promise.all([
       if(e.ch){var ok={};groupsOf(u).forEach(function(x){ok[x.id]=x.opts});Object.keys(e.ch).forEach(function(g){if(!ok[g]||ok[g].indexOf(e.ch[g])<0)delete e.ch[g]})}})});
   S.cur=null;S.fac=null;
   bind();sfmInit();go("home");window.addEventListener("hashchange",receiveShareHash);receiveShareHash();
-  try{window.MusterTest={create:function(n,f){var c=createList(n,f);openList(c.id);return c.id},dbg:function(){var e=list().units[0],lo=loadoutOf(e);return JSON.stringify({pick:e.pick,groups:lo.groups,counts:Array.from(lo.counts)})},game:function(){renderGame();return Object.keys(GRS)[0]||null},sfm:function(id){SF.id=id;SF.mp=0;sfmRender()},attach:function(bodyKey,leaderKey){var L=list(),b=L.units.filter(function(e){return e.key===bodyKey})[0],l=L.units.filter(function(e){return e.key===leaderKey})[0];if(!b||!l)return false;l.att=b.id;renderAll();return true}}}catch(x){}
+  try{window.MusterTest={create:function(n,f){var c=createList(n,f);openList(c.id);return c.id},dbg:function(){var e=list().units[0],lo=loadoutOf(e);return JSON.stringify({pick:e.pick,groups:lo.groups,counts:Array.from(lo.counts)})},game:function(){renderGame();return Object.keys(GRS)[0]||null},sfm:function(id){SF.id=id;SF.mp=0;sfmRender()},attach:function(bodyKey,leaderKey){var L=list(),b=L.units.filter(function(e){return e.key===bodyKey})[0],l=L.units.filter(function(e){return e.key===leaderKey})[0];if(!b||!l)return false;l.att=b.id;renderAll();return true},importCompetitive:function(meta,raw){
+  function nm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim()}
+  var aliases={"genestealer cult":"genestealer cults","space marines astartes":"adeptus astartes","imperial agents":"agents of the imperium"};
+  var wanted=aliases[nm(meta.faction)]||nm(meta.faction),f=D.factions.filter(function(x){return nm(x.n)===wanted})[0];
+  if(!f||!D.fam[f.id])return{error:"This faction is not available in the current Spoon Rack game data."};
+  var fid=f.id,c=createList(meta.listName||meta.heading||((meta.event||"Competitive")+" "+f.n),fid);
+  S.cur=c.id;S.fac=fid;prefDets();
+  var L=c.L;L.size=/incursion/i.test(raw)?"incursion":"strike-force";
+  var notes=[],unmatched=[],detNames=meta.detachments||[];
+  L.dets=detNames.map(function(n){var d=facDets().filter(function(x){return nm(x.n)===nm(n)})[0];if(!d)notes.push("Detachment not matched: "+n);return d&&d.id}).filter(Boolean);
+  var disp=D.disp.filter(function(x){return nm(x.n)===nm(meta.disposition)})[0];
+  L.disp=disp?disp.id:"";if(!disp&&meta.disposition)notes.push("Force Disposition not matched: "+meta.disposition);
+  var keys=(D.fam[fid].units||[]).slice();
+  (D.fam[fid].allies||[]).forEach(function(a){keys=keys.concat(a.unit_ids||[])});
+  D.factions.filter(function(x){return x.p===fid&&D.fam[x.id]}).forEach(function(x){keys=keys.concat(D.fam[x.id].units||[])});
+  var seen={},candidates=keys.map(function(k){return I.unit[k]}).filter(function(u){if(!u||seen[u.key])return false;seen[u.key]=1;return true}).sort(function(a,b){return nm(b.n).length-nm(a.n).length);
+  var current=null,sections=[],unitLines=String(raw||"").split(/\r?\n/);
+  function nearestSize(u,n){var ss=sizes(u);if(!ss.length)return 1;if(ss.indexOf(n)>=0)return n;return ss.reduce(function(best,x){return Math.abs(x-n)<Math.abs(best-n)?x:best},ss[0])}
+  function weaponPick(section){
+    var e=section.entry,load=LO&&LO[e.key],out={};
+    if(!load||!window.MusterLoadout||!load.u||!load.c)return;
+    (load.u.weapon_ids||[]).forEach(function(wid){
+      var wk=(I.unit[e.key].w||[]).filter(function(k){return k.slice(k.indexOf(":")+1)===wid})[0],w=wk&&I.weap[wk];
+      if(!w||!w.n)return;
+      var wn=nm(w.n),count=0;
+      section.lines.forEach(function(line){
+        var ln=nm(line),at=ln.indexOf(wn);if(at<0)return;
+        var m=/(\d+)\s*(?:with|x)\s*$/.exec(ln.slice(0,at));
+        if(m)count+=+m[1];else if(/^\s*[•\-]/.test(line)||/:/.test(line))count++;
+      });
+      if(count>0)out[wid]=count;
+    });
+    if(!Object.keys(out).length)return;
+    try{
+      var view=window.MusterLoadout.unitLoadout(load.u,load.c,[]);
+      if(view&&view.complete(e.models,new Map(Object.keys(out).map(function(k){return[k,out[k]]}))))e.pick=out;
+      else notes.push("Wargear needs checking for "+I.unit[e.key].n+".");
+    }catch(x){notes.push("Wargear needs checking for "+I.unit[e.key].n+".")}
+  }
+  function finish(){if(current){weaponPick(current);sections.push(current);current=null}}
+  function applyEnhancement(name,entry){
+    var en=D.enh.filter(function(x){return nm(x.n)===nm(name)&&L.dets.indexOf(x.d)>=0})[0];
+    if(!en){notes.push("Enhancement not matched: "+name);return}
+    entry.enh=en.id;
+  }
+  function addUnit(line,u){
+    finish();
+    var cm=/(?:^|[\s:])(\d+)\s*x\s*/i.exec(line),count=cm?+cm[1]:(sizes(u)[0]||1),models=nearestSize(u,count);
+    if(models!==count)notes.push("Model count adjusted to a legal size for "+u.n+".");
+    var entry={id:L.n++,key:u.key,models:models,enh:null,war:/\bwarlord\b/i.test(line),att:null,pick:{}};
+    L.units.push(entry);current={entry:entry,lines:[line]};
+    var em=/enhancement\s*:\s*(.+?)(?:\s*\(\s*\+?\d+\s*(?:pts?|points)\s*\)|$)/i.exec(line);
+    if(em)applyEnhancement(em[1],entry);
+  }
+  unitLines.forEach(function(line){
+    var lineNm=nm(line),isUnit=/\(\s*\d+\s*(?:pts?|points)\s*\)/i.test(line),u=null;
+    if(isUnit){for(var i=0;i<candidates.length;i++){if(lineNm.indexOf(nm(candidates[i].n))>=0){u=candidates[i];break}}}
+    if(u){addUnit(line,u);return}
+    if(isUnit&&line.trim())unmatched.push(line.trim().slice(0,180));
+    if(current)current.lines.push(line);
+    if(current&&/\bwarlord\b/i.test(line))current.entry.war=true;
+    var em=/enhancement\s*:\s*(.+?)(?:\s*\(\s*\+?\d+\s*(?:pts?|points)\s*\)|$)/i.exec(line);
+    if(em&&current)applyEnhancement(em[1],current.entry);
+    var attached=/attached\s+to\s+(.+?)\s*$/i.exec(line);
+    if(attached&&current){
+      var leaderName=nm(attached[1].replace(/\[\d+\]/g,""));
+      var leader=L.units.slice().reverse().filter(function(e){return nm(I.unit[e.key].n)===leaderName})[0];
+      if(leader)leader.att=current.entry.id;
+    }
+    var leading=/leading\s+(.+?)\s*$/i.exec(line);
+    if(leading&&current)current.leads=nm(leading[1]);
+  });
+  finish();
+  sections.forEach(function(sec){
+    if(!sec.leads)return;
+    var body=L.units.filter(function(e){return e.id!==sec.entry.id&&nm(I.unit[e.key].n)===sec.leads})[0];
+    if(body)sec.entry.att=body.id;
+  });
+  L.n=Math.max(L.n,L.units.reduce(function(m,e){return Math.max(m,e.id||0)},0)+1);
+  if(!L.units.length)notes.push("No units could be matched automatically.");
+  L.importMeta={source:meta.source,event:meta.event,eventDate:meta.eventDate,record:meta.record,placing:meta.placing,sourceUrl:meta.sourceUrl||meta.eventUrl,warnings:notes,unmatched:unmatched};
+  L.importRaw=String(raw||"");
+  var base=c.name,k=1;while(S.saved.some(function(x){return x.id!==c.id&&x.name===c.name&&x.fac===c.fac}))c.name=base+" ("+(++k)+")";
+  save();openList(c.id);
+  return{id:c.id,matched:L.units.length,notes:notes};
+},getCurrentImport:function(){var c=cur();return c&&c.L&&c.L.importRaw?{raw:c.L.importRaw,meta:c.L.importMeta||{}}:null}}}catch(x){}
 }).catch(function(e){$("lib").innerHTML='<div class="empty">Could not load the dataset ('+esc(e&&e.message)+').</div>'});
 })();
 </script>
@@ -15262,4 +15349,5 @@ if ("serviceWorker" in navigator) {
 }
 </script>
 <script src="missions.js"></script>
+<script src="competitive.js"></script>
 </body></html>
