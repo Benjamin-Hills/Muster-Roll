@@ -3,7 +3,7 @@
 var root=document.getElementById("competitiveRoot");
 if(!root)return;
 var BASE="https://raw.githubusercontent.com/N041M/grimstat-corpus/main/listhammer/";
-var state={index:null,file:null,records:[],selected:null,preview:null,filters:{q:"",faction:"all",det:"all",disp:"all"},loading:false,notice:""};
+var state={index:null,file:null,records:[],selected:null,preview:null,filters:{q:"",faction:"all",det:"all",disp:"all"},loading:false,notice:"",loadToken:0};
 var memory={};
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function norm(v){return String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’‘\`'"]/g,"").replace(/[^a-z0-9]+/g," ").trim()}
@@ -14,10 +14,10 @@ function style(){
  document.head.appendChild(s);
 }
 function idb(mode,fn){return new Promise(function(resolve){
- if(typeof indexedDB==="undefined")return resolve(memory);
- var req;try{req=indexedDB.open("muster-data",1)}catch(e){return resolve(memory)}
+ if(typeof indexedDB==="undefined")return resolve(null);
+ var req;try{req=indexedDB.open("muster-data",1)}catch(e){return resolve(null)}
  req.onupgradeneeded=function(){if(!req.result.objectStoreNames.contains("kv"))req.result.createObjectStore("kv")};
- req.onerror=function(){resolve(memory)};
+ req.onerror=function(){resolve(null)};
  req.onsuccess=function(){try{var tx=req.result.transaction("kv",mode),r=fn(tx.objectStore("kv"));tx.oncomplete=function(){resolve(r&&r.result!==undefined?r.result:null)};tx.onerror=function(){resolve(null)}}catch(e){resolve(null)}};
 })}
 function cacheGet(k){return idb("readonly",function(s){return s.get("competitive:"+k)}).then(function(v){return v||memory[k]||null})}
@@ -30,15 +30,24 @@ function loadIndex(){
  });
 }
 function loadMonth(file){
- var key="month:"+file.name;
+ var token=++state.loadToken,key="month:"+file.name;
  return cacheGet(key).then(function(cached){
-  if(cached){state.records=cached.lists||[];state.file=file;render();getJson(BASE+file.name).then(function(v){if(v&&Array.isArray(v.lists)){cachePut(key,v);if(state.file&&state.file.name===file.name){state.records=v.lists;render()}}}).catch(function(){});return}
+  if(cached){
+   if(token!==state.loadToken)return;
+   state.records=cached.lists||[];state.file=file;state.loading=false;state.notice="";render();
+   getJson(BASE+file.name).then(function(v){if(v&&Array.isArray(v.lists)){cachePut(key,v);if(token===state.loadToken){state.records=v.lists;render()}}}).catch(function(){});
+   return;
+  }
   state.loading=true;state.notice="Downloading "+file.month+" tournament lists…";render();
-  return getJson(BASE+file.name).then(function(v){if(!v||!Array.isArray(v.lists))throw new Error("That month's list file is incomplete.");cachePut(key,v);state.records=v.lists;state.file=file;state.loading=false;state.notice="";render()})
-  .catch(function(e){state.loading=false;state.notice="Could not download this month ("+e.message+").";render()});
+  return getJson(BASE+file.name).then(function(v){
+   if(!v||!Array.isArray(v.lists))throw new Error("That month's list file is incomplete.");
+   cachePut(key,v);if(token!==state.loadToken)return;
+   state.records=v.lists;state.file=file;state.loading=false;state.notice="";render();
+  }).catch(function(e){if(token!==state.loadToken)return;state.loading=false;state.notice="Could not download this month ("+e.message+").";render()});
  });
 }
-function dateLabel(s){if(!s)return"Date unavailable";var d=new Date(s+"T00:00:00");return isNaN(d.getTime())?s:d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}
+function dateLabel(s){if(!s)return"Date unavailable";var d=new Date(/^\d{4}-\d{2}-\d{2}$/.test(s)?s+"T00:00:00":s);return isNaN(d.getTime())?s:d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}
+function safeLink(s){try{var u=new URL(s);return u.protocol==="https:"?u.href:""}catch(e){return""}}
 function recordLabel(r){var x=r&&r.record||{};return (x.wins||0)+"-"+(x.losses||0)+(x.draws?"-"+x.draws:"")}
 function sourceOf(r){return r.source||{}}
 function filtered(){
@@ -90,7 +99,7 @@ function renderDetail(){
  var r=state.selected;if(!r){renderBody();return}
  var src=sourceOf(r),record=recordLabel(r),preview=state.preview;
  var dets=(r.detachments||[]).map(esc).join(" · ");
- root.innerHTML='<div class="comp-detail"><div class="comp-head"><div><button class="btn alt" data-comp-results>‹ Results</button></div><button class="btn alt" data-comp-back>My Lists</button></div><div><h2>'+esc(r.listName||r.heading||"Unnamed list")+'</h2><div class="comp-detailmeta"><span class="comp-chip">'+esc(r.faction||"Unknown faction")+'</span><span class="comp-chip">'+esc(record)+'</span><span class="comp-chip">'+(r.rtt?"RTT":"Grand Tournament")+'</span><span class="comp-chip">'+esc(r.forceDisposition||"No disposition")+'</span></div><p class="comp-meta">'+dets+'</p><p class="comp-sub">'+esc(src.title||"Tournament unavailable")+' · '+esc(dateLabel(src.published))+'</p><p class="comp-source">Listhammer event page: '+(src.url?'<a href="'+esc(src.url)+'" target="_blank" rel="noopener">'+esc(src.url)+'</a>':"No original link supplied")+'</p></div>'+
+ root.innerHTML='<div class="comp-detail"><div class="comp-head"><div><button class="btn alt" data-comp-results>‹ Results</button></div><button class="btn alt" data-comp-back>My Lists</button></div><div><h2>'+esc(r.listName||r.heading||"Unnamed list")+'</h2><div class="comp-detailmeta"><span class="comp-chip">'+esc(r.faction||"Unknown faction")+'</span><span class="comp-chip">'+esc(record)+'</span><span class="comp-chip">'+(r.rtt?"RTT":"Grand Tournament")+'</span><span class="comp-chip">'+esc(r.forceDisposition||"No disposition")+'</span></div><p class="comp-meta">'+dets+'</p><p class="comp-sub">'+esc(src.title||"Tournament unavailable")+' · '+esc(dateLabel(src.published))+'</p><p class="comp-source">Listhammer event page: '+(safeLink(src.url)?'<a href="'+esc(safeLink(src.url))+'" target="_blank" rel="noopener">Open Listhammer event page</a>':"No event link supplied")+'</p></div>'+
  '<div class="comp-actions"><button class="btn" data-comp-prepare>Prepare import into Lists</button></div>'+
  (preview?previewHtml(preview):"")+
  '<details><summary>Original submitted army list</summary><pre class="comp-listtext">'+esc(r.listText||"No list text was supplied.")+'</pre></details>'+
